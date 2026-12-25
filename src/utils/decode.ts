@@ -1,30 +1,15 @@
 /**
- * Decode Facebook's mojibake-encoded strings.
- * Facebook JSON exports encode Vietnamese text as Latin-1 byte escapes
- * instead of proper UTF-8. E.g., "Xin chào" → "Xin ch\u00c3\u00a0o"
- *
- * Per research.md R1.
+ * File JSON của Meta ghi mỗi byte UTF-8 thành một ký tự Latin-1,
+ * nên "chào" thành "chÃ o". Hàm này ghép lại chữ đúng.
  */
-export function decodeFBString(str: string): string {
-  // If the string contains characters > 255, it's already properly decoded (not mojibake)
-  for (let i = 0; i < str.length; i++) {
-    if (str.charCodeAt(i) > 255) {
-      return str;
-    }
+export function decodeMetaString(value: string): string {
+  for (let i = 0; i < value.length; i++) {
+    if (value.charCodeAt(i) > 255) return value.normalize("NFC");
   }
-
   try {
-    // eslint-disable-next-line @typescript-eslint/no-misused-spread
-    const bytes = new Uint8Array([...str].map((c) => c.charCodeAt(0)));
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    const bytes = Uint8Array.from(value, (c) => c.charCodeAt(0));
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes).normalize("NFC");
   } catch {
-    return str; // If not mojibake, return original
+    return value;
   }
-}
-
-/**
- * Escape a string for safe handling (strip null bytes, etc.)
- */
-export function escapeFBString(str: string): string {
-  return str.replace(/\0/g, "");
 }
