@@ -2,59 +2,60 @@
 
 > _Tìm lại những khoảnh khắc ngọt ngào trong tin nhắn Instagram._
 
-## ⚠️ Trạng thái dự án: Hỗ trợ Instagram
+Đưa tin nhắn vào, app chấm "độ sến" từng tin từ 0 đến 5 và hiện lại cuộc trò chuyện để bạn đọc và tìm kiếm. App chạy ngay trên trình duyệt của bạn.
 
-Ban đầu, dự án được thiết kế cho Facebook Messenger. Tuy nhiên, Facebook Messenger đã bật mã hóa đầu cuối (End-to-End Encryption / E2EE) mặc định, khiến file export không còn chứa nội dung tin nhắn.
+## Cách dùng
 
-May mắn thay, **Instagram hiện tại vẫn cho phép export đầy đủ nội dung tin nhắn**, do đó SenMessage hiện đang tập trung hỗ trợ phân tích tin nhắn từ Instagram!
+### 1. Mở app
+
+Cần cài [Node.js](https://nodejs.org) (bản LTS) trước. Tải mã nguồn về (nút **Code → Download ZIP** rồi giải nén, hoặc `git clone`), mở terminal trong thư mục vừa tải và gõ:
+
+```bash
+npm install
+npm run dev
+```
+
+Mở <http://localhost:5173> và nhấn **Bắt đầu**. Giữ terminal mở trong lúc dùng, nhấn `Ctrl+C` để tắt. Những lần sau chỉ cần `npm run dev`.
+
+### 2. Đưa tin nhắn vào
+
+**Cách nhanh, để thử:** chọn **📋 Dán tin nhắn**, dán mỗi tin một dòng rồi nhấn **Phân tích**.
+
+```
+Anh: Em ơi nhớ em quá
+Em: Em cũng nhớ anh
+```
+
+**Cách đầy đủ:** dùng file tải từ Instagram.
+
+1. Trong Instagram, mở **menu ☰ → Trung tâm tài khoản → Thông tin và quyền của bạn → Xuất thông tin của bạn**. Tên mục có thể hơi khác tùy phiên bản.
+2. Tạo bản xuất về thiết bị, chỉ chọn **Tin nhắn**, định dạng **JSON**, và chọn khoảng thời gian bạn muốn.
+3. Chờ Instagram báo file đã sẵn sàng, tải về và giải nén.
+4. Trong app, chọn **📁 File / Thư mục → Chọn thư mục export**, rồi chọn thư mục `messages/inbox` hoặc thư mục của một cuộc trò chuyện.
+
+### 3. Xem lại
+
+- **Đọc:** nếu có nhiều cuộc trò chuyện, chọn một cuộc để mở.
+- **Tìm:** gõ từ khóa vào ô tìm kiếm, bấm ↑ ↓ để nhảy giữa các kết quả.
+- **Đổi tin nhắn khác:** nhấn **Tải file mới**. Dữ liệu cũ trong app sẽ bị xóa.
+
+### Đang bị lỗi
+
+- **Thanh lọc mức sến:** kéo lên mức 1–5 thì không hiện tin nào. Hãy để ở mức **Tất cả**.
+- **Tải lại trang:** app quay về màn hình chào, bạn phải đưa tin nhắn vào lại.
+- **Phân tích bằng AI:** model Gemini mà app gọi đã bị Google ngừng từ 01/06/2026. Phần chấm điểm có sẵn không cần AI.
+
+### Tin nhắn của tôi có bị gửi đi đâu không?
+
+Không, trừ khi bạn tự nhập Gemini API key và nhấn **Phân tích sâu hơn bằng AI**. Khi đó nội dung tin nhắn được gửi tới Google.
 
 ---
 
-## Giới thiệu
+## Chi tiết kỹ thuật
 
-SenMessage là ứng dụng web giúp phân tích "độ sến" (mức độ tình cảm, ngọt ngào) trong tin nhắn Instagram. Ứng dụng chạy hoàn toàn trên trình duyệt — dữ liệu tin nhắn không bao giờ rời khỏi máy của bạn.
+_Phần này dành cho ai muốn tìm hiểu hoặc sửa code. Chỉ dùng app thì không cần đọc._
 
-### Tính năng chính
-
-- 📁 **Upload file export** từ Instagram (JSON/HTML) hoặc chọn thư mục
-- 📋 **Dán tin nhắn** trực tiếp — không cần export, chỉ cần copy-paste
-- ⚡ **Chấm điểm sến tức thì** bằng từ điển tiếng Việt (150+ pattern, không cần internet)
-- 🤖 **Phân tích sâu bằng AI** (Gemini, tùy chọn) — hiểu ngữ cảnh, tiếng lóng
-- 🎚️ **Bộ lọc mức sến** 0–5: từ "bình thường" đến "sến đỉnh cao"
-- 🔍 **Tìm kiếm** tin nhắn theo từ khóa
-- 💬 **Hiển thị tin nhắn** dạng chat bubble, cuộn mượt dù 100K+ tin nhắn
-- 🔒 **Bảo mật**: Mọi xử lý trên trình duyệt, không có server backend
-
-### Công nghệ
-
-- **Frontend**: React 18 + TypeScript + Vite + Tailwind CSS v4
-- **Lưu trữ**: IndexedDB (Dexie.js) — dữ liệu nằm trên máy người dùng
-- **Chấm điểm**: Từ điển regex tiếng Việt (mặc định) + Gemini 2.0 Flash-Lite API (tùy chọn)
-- **Hiển thị**: react-virtuoso (virtualized rendering)
-
-## Cách chạy
-
-```bash
-# Cài đặt
-npm install
-
-# Chạy dev server
-npm run dev &
-# → http://localhost:5173
-
-# Build production
-npm run build
-```
-
-## Cách sử dụng
-
-1. Mở ứng dụng → nhấn **Bắt đầu**
-2. Chọn **📋 Dán tin nhắn** (nhanh) hoặc **📁 File/Thư mục** (đầy đủ)
-3. Kết quả chấm điểm sến hiện **ngay lập tức**
-4. Kéo thanh slider để lọc theo mức sến (0–5)
-5. _(Tùy chọn)_ Vào ⚙️ Cài đặt → nhập Gemini API key → nhấn "Phân tích sâu hơn bằng AI"
-
-## Thang điểm sến
+### Thang điểm sến
 
 | Mức | Ý nghĩa      | Ví dụ                                  |
 | --- | ------------ | -------------------------------------- |
@@ -65,7 +66,24 @@ npm run build
 | 4   | Rất sến      | "nhớ em quá đi", "muốn ôm em"          |
 | 5   | Sến đỉnh cao | "yêu em nhiều lắm, không thể thiếu em" |
 
-## Cấu trúc dự án
+### Công nghệ
+
+- **Giao diện:** React 18, TypeScript, Vite, Tailwind CSS v4, react-virtuoso
+- **Lưu trữ:** IndexedDB (Dexie.js) trong trình duyệt, không có server
+- **Chấm điểm:** từ điển regex tiếng Việt, và Gemini API (tùy chọn)
+- **Đọc dữ liệu:** file export JSON hoặc HTML, hoặc văn bản dán
+
+### Lệnh cho người phát triển
+
+| Lệnh             | Việc                                                          |
+| ---------------- | ------------------------------------------------------------- |
+| `npm run dev`    | Chạy app trên máy                                             |
+| `npm run lint`   | Kiểm tra code                                                 |
+| `npm run format` | Định dạng code                                                |
+| `npm run build`  | Tạo bản production (đang lỗi: thiếu `vitest` và một lỗi kiểu) |
+| `npm test`       | Chạy test (đang lỗi: thiếu `vitest`)                          |
+
+### Cấu trúc thư mục
 
 ```
 src/
@@ -86,10 +104,10 @@ src/
 └── utils/              # Decode utilities, message filter
 ```
 
-## Tác giả
+### Vì sao là Instagram mà không phải Messenger?
 
-Dự án được phát triển bởi [@sangvominh](https://github.com/sangvominh).
+Messenger bật mã hóa đầu cuối mặc định, nên file export thông thường không còn nội dung các đoạn chat đã mã hóa.
 
-## Giấy phép
+## Tác giả và giấy phép
 
-MIT
+[@sangvominh](https://github.com/sangvominh) · [MIT](LICENSE)
