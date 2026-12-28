@@ -7,6 +7,15 @@ export const EXPORT_PAGE = "https://accountscenter.instagram.com/info_and_permis
  */
 export const EXPORT_PAGE_PREFILLED = `${EXPORT_PAGE}?source=external&account_type=1&sections[0]=IG_MESSAGES&format=JSON&date_range=ALL_TIME&quality=LOW`;
 
+/**
+ * Trang tải tin nhắn mã hoá đầu cuối của Messenger ("Download secure storage data").
+ * Nguồn: https://github.com/pKai3/messenger-analysis
+ */
+export const MESSENGER_PAGE = "https://www.facebook.com/secure_storage/dyi";
+
+/** Bản xuất thông thường của Facebook, có tin nhắn từ trước khi Messenger mã hoá. */
+export const FACEBOOK_EXPORT_PAGE = "https://www.facebook.com/dyi";
+
 const two = (n: number) => String(n).padStart(2, "0");
 
 /** Lời nhắc Google Calendar vào 8 giờ tối gần nhất, cách bây giờ ít nhất ba tiếng. */
