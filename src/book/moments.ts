@@ -1,7 +1,7 @@
 import type { Message } from "../model";
 import { addDays, dayKey, daysBetween, formatDuration, fromKey } from "../utils/dates";
 import { seededRandom } from "../utils/random";
-import { findMilestones, sweetness, word, type BookIndex } from "./analysis";
+import { findMilestones, positionOf, sweetness, word, type BookIndex } from "./analysis";
 
 /** Một đoạn chat trọn vẹn, đủ ngắn để đọc hết trong một lần mở thư. */
 export interface Moment {
@@ -103,9 +103,9 @@ export function findMoments(index: BookIndex): Moment[] {
 export function reopen(index: BookIndex, moments: Moment[], opened: OpenedLetter) {
   const same = moments.find((m) => m.id === opened.id && m.messages.length === opened.size);
   if (same) return same;
-  const first = index.byId.get(opened.id);
+  const at = positionOf(index, opened.id);
+  const first = index.messages[at];
   if (!first) return undefined;
-  const at = index.messages.indexOf(first);
   const messages = index.messages.slice(at, at + opened.size);
   return { id: first.id, k: first.k, messages, score: 0 } satisfies Moment;
 }

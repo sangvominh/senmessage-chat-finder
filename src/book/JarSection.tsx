@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { formatDay } from "../utils/dates";
 import Icon from "../ui/Icon";
-import { describeMessage } from "./analysis";
+import { describeMessage, messageById } from "./analysis";
 import { useBook, type JarNote } from "./context";
 import Hit from "./Hit";
 
@@ -12,7 +12,7 @@ export default function JarSection() {
   const [drawn, setDrawn] = useState<JarNote | null>(null);
   // Tin không còn trong lần nhập mới thì ẩn đi, không xoá khỏi hũ.
   const notes = jar.flatMap((j) => {
-    const message = index.byId.get(j.id);
+    const message = messageById(index, j.id);
     return message ? [{ ...j, message }] : [];
   });
   const shown = drawn && notes.find((n) => n.id === drawn.id);

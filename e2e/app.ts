@@ -12,7 +12,13 @@ export const TEXT = {
   letter: "Lá thư hôm nay",
   closeLetter: "Đóng thư",
   readAgain: /đọc lại/i,
+  hide: "Đừng gửi lại lá này",
+  hideSure: "Chạm lần nữa để ẩn lá này",
+  hurry: "Chạm để đọc nhanh hơn",
   album: "Album",
+  menu: "Tùy chọn",
+  saveBackup: "Lưu bản dự phòng",
+  restore: "Mở cuốn này",
   sections: "Các phần",
   brokenZip: "File chưa tải xong",
   wrongFile: "Đây không phải file tin nhắn",
@@ -78,6 +84,13 @@ export async function expectLetterKept(page: Page) {
   await expect(page.getByRole("button", { name: TEXT.readAgain })).toBeVisible();
   await page.getByRole("link", { name: TEXT.album }).click();
   await expect(page.locator(".album").getByRole("button")).toHaveCount(1);
+}
+
+/** Câu đại diện của các lá trong album. */
+export async function albumLetters(page: Page) {
+  await page.getByRole("link", { name: TEXT.album }).click();
+  await expect(page.getByRole("heading", { name: TEXT.album })).toBeVisible();
+  return page.locator(".album").getByRole("button").allTextContents();
 }
 
 /** Trang không được rộng hơn màn hình, nếu không sẽ bị kéo ngang. */

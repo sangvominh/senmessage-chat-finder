@@ -6,6 +6,7 @@ import {
   findPromises,
   guessPool,
   indexBook,
+  messageById,
   pastDays,
   recapYears,
   searchMessages,
@@ -24,6 +25,15 @@ describe("indexBook", () => {
     expect(new Set(ids).size).toBe(2);
     const more = indexBook([say(at(2024, 1, 1), 1, "cũ"), ...first]);
     expect(more.messages.slice(1).map((m) => m.id)).toEqual(ids);
+  });
+
+  it("tìm lại đúng tin theo mã, kể cả khi trùng giờ hoặc chưa xếp thứ tự", () => {
+    const t = at(2025, 1, 1);
+    const index = indexBook([say(t + 1, 1, "sau"), say(t, 0, "a"), say(t, 1, "b"), say(t, 0, "c")]);
+    expect(index.messages.map((m) => m.s)).toEqual(["a", "b", "c", "sau"]);
+    for (const m of index.messages) expect(messageById(index, m.id)).toBe(m);
+    expect(messageById(index, `${t}-0-9`)).toBeUndefined();
+    expect(messageById(index, "hỏng")).toBeUndefined();
   });
 });
 
