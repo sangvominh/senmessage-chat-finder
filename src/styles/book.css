@@ -120,6 +120,23 @@
   height: 46%;
   pointer-events: none;
 }
+.waiting-screen {
+  min-height: 100dvh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 28px;
+  /* Mở nhanh thì không kịp thấy, khỏi chớp màn hình. */
+  animation: appear 0.4s 0.25s both;
+}
+.waiting-screen .envelope {
+  width: 150px;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
 .sky-text {
   position: relative;
   display: grid;

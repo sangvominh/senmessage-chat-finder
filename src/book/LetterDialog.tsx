@@ -6,6 +6,7 @@ import Icon from "../ui/Icon";
 import { describeMessage } from "./analysis";
 import { useBook } from "./context";
 import Envelope from "./Envelope";
+import { shareLetter } from "./letter-card";
 import { howLongAgo, type Moment } from "./moments";
 
 const OPENING = 1900;
@@ -18,17 +19,22 @@ interface LetterDialogProps {
   letter: Moment;
   /** Lần đầu mở thì xem phong bì bung ra và tin nhắn hiện dần. */
   first: boolean;
+  /** Không bao giờ gửi lại lá này nữa. */
+  onHide: () => void;
   onClose: () => void;
 }
 
-export default function LetterDialog({ letter, first, onClose }: LetterDialogProps) {
+export default function LetterDialog({ letter, first, onHide, onClose }: LetterDialogProps) {
   const { names, today, demo, jar, toggleJar, openDay } = useBook();
   const { messages } = letter;
   const [animated] = useState(() => first && !calm());
   const [opening, setOpening] = useState(animated);
   const [shown, setShown] = useState(animated ? 0 : messages.length);
+  const [sharing, setSharing] = useState<"no" | "busy" | "failed">("no");
+  const [sure, setSure] = useState(false);
   const end = useRef<HTMLDivElement>(null);
   const next = messages[shown];
+  const title = letter.milestone ?? howLongAgo(letter.k, today);
   const done = !opening && !next;
 
   useEffect(() => {
@@ -74,7 +80,7 @@ export default function LetterDialog({ letter, first, onClose }: LetterDialogPro
           <>
             <header>
               {demo && <p className="sample">Tin nhắn mẫu</p>}
-              <p className="up letter-ago">{letter.milestone ?? howLongAgo(letter.k, today)}</p>
+              <p className="up letter-ago">{title}</p>
               <h2 className="up">{formatDay(letter.k)}</h2>
               <p className="up soft">{formatTime(messages[0]?.t ?? 0)}</p>
             </header>
@@ -112,15 +118,46 @@ export default function LetterDialog({ letter, first, onClose }: LetterDialogPro
                   <p className="soft">Chạm một tin để giữ vào hũ</p>
                   <button
                     className="main"
+                    disabled={sharing === "busy"}
                     onClick={() => {
-                      openDay(letter.k, letter.id);
+                      setSharing("busy");
+                      shareLetter(letter, names, title, demo).then(
+                        () => {
+                          setSharing("no");
+                        },
+                        () => {
+                          setSharing("failed");
+                        },
+                      );
                     }}
                   >
-                    Đọc cả ngày hôm đó
+                    <Icon name="share" />
+                    {sharing === "busy" ? "Đang vẽ ảnh" : `Gửi cho ${names[0]}`}
                   </button>
-                  <form method="dialog">
-                    <button>Cất vào album</button>
-                  </form>
+                  {sharing === "failed" && (
+                    <p role="alert">Chưa tạo được ảnh. Bạn chụp màn hình giúp nhé.</p>
+                  )}
+                  <div className="two">
+                    <button
+                      onClick={() => {
+                        openDay(letter.k, letter.id);
+                      }}
+                    >
+                      Đọc cả ngày
+                    </button>
+                    <form method="dialog">
+                      <button>Cất vào album</button>
+                    </form>
+                  </div>
+                  <button
+                    className="bare"
+                    onClick={() => {
+                      if (sure) onHide();
+                      else setSure(true);
+                    }}
+                  >
+                    {sure ? "Chạm lần nữa để ẩn lá này" : "Đừng gửi lại lá này"}
+                  </button>
                 </div>
               ) : (
                 <p className="soft">Chạm để đọc nhanh hơn</p>

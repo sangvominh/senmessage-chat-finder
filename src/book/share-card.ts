@@ -1,3 +1,4 @@
+import { shareCanvas } from "../ui/share-file";
 import type { YearStats } from "./analysis";
 import { DARK, STORY_COLORS } from "./colors";
 import { summaryTiles } from "./story-text";
@@ -57,28 +58,6 @@ function drawCard(stats: YearStats, names: [string, string]): HTMLCanvasElement 
   return canvas;
 }
 
-/** Mở bảng chia sẻ của điện thoại. Máy không hỗ trợ thì tải ảnh về. */
 export async function shareRecap(stats: YearStats, names: [string, string]): Promise<void> {
-  const canvas = drawCard(stats, names);
-  const blob = await new Promise<Blob | null>((resolve) => {
-    canvas.toBlob(resolve, "image/png");
-  });
-  if (!blob) return;
-  const file = new File([blob], `senmessage-${stats.year}.png`, { type: "image/png" });
-  if ("canShare" in navigator && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] });
-      return;
-    } catch (error) {
-      // Người dùng tự đóng bảng chia sẻ thì thôi, lỗi khác thì tải ảnh về.
-      if (error instanceof DOMException && error.name === "AbortError") return;
-    }
-  }
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = file.name;
-  link.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(link.href);
-  }, 10_000);
+  await shareCanvas(drawCard(stats, names), `senmessage-${stats.year}.png`);
 }

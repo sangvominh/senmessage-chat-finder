@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 
 import type { Book, Message } from "../model";
 import { usePersisted } from "../storage/persisted";
 import { addDays, dayKey, startOfToday } from "../utils/dates";
+import { dailyReminder } from "../ui/reminder";
 import Icon, { type IconName } from "../ui/Icon";
 import { indexBook, pastDays, recapYears } from "./analysis";
 import { BookContext, type JarNote } from "./context";
@@ -84,6 +85,7 @@ export default function BookView({ book, demo, onImport, onErase }: BookViewProp
   const today = useMemo(() => addDays(realToday, skipped), [realToday, skipped]);
   const [offset, setOffset] = useState(0);
   const [day, setDay] = useState<OpenDay | null>(null);
+  const [reminded, setReminded] = usePersisted("da-nhac", false);
   const [menu, setMenu] = useState(false);
   const [jar, setJar] = usePersisted<JarNote[]>(`${book.id}-hu`, []);
   const index = useMemo(() => indexBook(book.messages), [book]);
@@ -93,10 +95,18 @@ export default function BookView({ book, demo, onImport, onErase }: BookViewProp
   const date = useMemo(() => addDays(today, offset), [today, offset]);
   const past = useMemo(() => pastDays(index, date), [index, date]);
 
-  const moments = useMemo(() => findMoments(index), [index]);
+  const [hiddenIds, setHiddenIds] = usePersisted<string[]>(`${book.id}-an`, []);
+  const everyMoment = useMemo(() => findMoments(index), [index]);
+  const moments = useMemo(() => {
+    const hidden = new Set(hiddenIds);
+    return everyMoment.filter((m) => !hidden.has(m.id));
+  }, [everyMoment, hiddenIds]);
   const [saved, setSaved] = usePersisted<OpenedLetter[]>(`${book.id}-la-thu`, []);
   const [tried, setTried] = useState<OpenedLetter[]>([]);
-  const opened = demo ? tried : saved;
+  const opened = useMemo(
+    () => (demo ? tried : saved).filter((o) => !hiddenIds.includes(o.id)),
+    [demo, tried, saved, hiddenIds],
+  );
   const [reading, setReading] = useState<{ letter: Moment; first: boolean } | null>(null);
   const todayKey = dayKey(today);
   const record = opened.find((o) => o.on === todayKey);
@@ -173,6 +183,20 @@ export default function BookView({ book, demo, onImport, onErase }: BookViewProp
             {book.names[0]} × {book.names[1]}
           </h1>
           <p>{skyLine(letter !== undefined, record !== undefined)}</p>
+          {!demo && record && !reminded && (
+            <a
+              className="btn tomorrow"
+              href={dailyReminder()}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => {
+                setReminded(true);
+              }}
+            >
+              <Icon name="bell" />
+              Nhắc mình mỗi tối
+            </a>
+          )}
           {demo && record && (
             <button
               className="tomorrow"
@@ -250,6 +274,10 @@ export default function BookView({ book, demo, onImport, onErase }: BookViewProp
       {reading && (
         <LetterDialog
           {...reading}
+          onHide={() => {
+            setHiddenIds([...hiddenIds, reading.letter.id]);
+            setReading(null);
+          }}
           onClose={() => {
             setReading(null);
           }}
@@ -273,6 +301,10 @@ export default function BookView({ book, demo, onImport, onErase }: BookViewProp
       )}
       {menu && (
         <MenuDialog
+          hidden={hiddenIds.length}
+          onUnhide={() => {
+            setHiddenIds([]);
+          }}
           onImport={onImport}
           onErase={onErase}
           onClose={() => {
