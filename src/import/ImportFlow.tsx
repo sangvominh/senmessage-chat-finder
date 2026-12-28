@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Book } from "../model";
 import { readSetting, writeSetting } from "../storage/persisted";
+import { readBackup, restoreBackup, type Backup } from "../storage/backup";
 import { saveBook } from "../storage/book-store";
 import { formatNumber, removeAccentsLower } from "../utils/text";
 import InstallButton from "../ui/InstallButton";
@@ -18,7 +19,17 @@ import { findChats, readChat, type Chat } from "./read-export";
 import Town from "./Town";
 
 type Source = "instagram" | "messenger";
-type Step = "start" | "app" | "ask" | "wait" | "file" | "read" | "bad" | "chat" | "names";
+type Step =
+  | "start"
+  | "app"
+  | "ask"
+  | "wait"
+  | "file"
+  | "read"
+  | "bad"
+  | "chat"
+  | "names"
+  | "restore";
 
 const MAIL: Record<Step, readonly [number, number]> = {
   start: [62, 176],
@@ -30,6 +41,7 @@ const MAIL: Record<Step, readonly [number, number]> = {
   bad: [262, 132],
   chat: [338, 190],
   names: [338, 190],
+  restore: [338, 190],
 };
 
 const BACK: Partial<Record<Step, Step>> = {
@@ -41,6 +53,7 @@ const BACK: Partial<Record<Step, Step>> = {
   bad: "file",
   chat: "file",
   names: "chat",
+  restore: "file",
 };
 
 const PROBLEMS: Record<ImportProblem, [string, string]> = {
@@ -52,6 +65,7 @@ const PROBLEMS: Record<ImportProblem, [string, string]> = {
   html: ["Facebook đã gửi dạng HTML", "Hãy xin lại file và chọn dạng JSON."],
   broken: ["File bị hỏng", "Hãy tải lại rồi chọn lần nữa."],
   dates: ["Không đọc được ngày giờ", "Hãy xin lại file và chọn dạng JSON."],
+  backup: ["Bản dự phòng bị hỏng", "Hãy chọn bản khác, hoặc nhập lại file tin nhắn."],
   storage: ["Máy chưa lưu được", "Hãy tắt chế độ ẩn danh hoặc dọn bớt bộ nhớ."],
 };
 
@@ -106,6 +120,7 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
   const [chats, setChats] = useState<Chat[]>([]);
   const [chosen, setChosen] = useState<Chat | null>(null);
   const [names, setNames] = useState<[string, string]>(["", ""]);
+  const [backup, setBackup] = useState<Backup | null>(null);
   const [saving, setSaving] = useState(false);
   const [, refresh] = useState(0);
   const picker = useRef<HTMLInputElement>(null);
@@ -148,6 +163,13 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
     const mine = new AbortController();
     reading.current = mine;
     try {
+      const copy = files.length === 1 && files[0] ? await readBackup(files[0]) : null;
+      mine.signal.throwIfAborted();
+      if (copy) {
+        setBackup(copy);
+        go("restore");
+        return;
+      }
       const found = await findChats(
         files,
         (ratio, messages) => {
@@ -196,6 +218,19 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
     }
   };
 
+  const restore = async (copy: Backup) => {
+    setSaving(true);
+    try {
+      const saved = await restoreBackup(copy);
+      if ("storage" in navigator) await navigator.storage.persist().catch(() => false);
+      writeSetting("import", { step: "start", askedAt: 0 });
+      onDone(saved);
+    } catch {
+      setSaving(false);
+      fail(new ImportError("storage"));
+    }
+  };
+
   const pickFile = () => picker.current?.click();
   const messenger = source === "messenger";
   // Messenger tải được ngay nên không có bước chờ.
@@ -206,7 +241,7 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
       <>
         <h1>Mỗi ngày mở một kỷ niệm của hai bạn</h1>
         <p className="soft">
-          Đoạn chat cũ trên Instagram được gói thành lá thư. Mỗi ngày bạn mở một lá.
+          Đoạn chat cũ trên Instagram hoặc Messenger được gói thành lá thư, mỗi ngày một lá.
         </p>
         <button
           className="main"
@@ -419,10 +454,30 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
               <b>{formatNumber(chosen.days)}</b>ngày trò chuyện
             </div>
           </div>
+          <Replacing current={current} next={chosen.id} />
           <button className="main" disabled={saving}>
             {saving ? "Đang mở" : "Nhận lá thư đầu tiên"}
           </button>
         </form>
+      ),
+    restore: () =>
+      backup && (
+        <>
+          <h1>
+            Mở lại cuốn của {backup.book.names[0]} và {backup.book.names[1]}?
+          </h1>
+          <p className="soft">{formatNumber(backup.book.messages.length)} tin nhắn</p>
+          <Replacing current={current} next={backup.book.id} />
+          <button
+            className="main"
+            disabled={saving}
+            onClick={() => {
+              void restore(backup);
+            }}
+          >
+            {saving ? "Đang mở" : "Mở cuốn này"}
+          </button>
+        </>
       ),
   };
 
@@ -467,6 +522,17 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
         }}
       />
     </div>
+  );
+}
+
+/** Máy chỉ giữ một cuốn, nên phải nói trước khi thay cuốn khác. */
+function Replacing({ current, next }: { current: Book | null; next: string }) {
+  if (!current || current.id === next) return null;
+  return (
+    <p role="alert">
+      Cuốn của {current.names[0]} và {current.names[1]} trên máy này sẽ được thay. Muốn giữ thì quay
+      lại và lưu bản dự phòng trước.
+    </p>
   );
 }
 

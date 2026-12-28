@@ -7,6 +7,7 @@ export type ImportProblem =
   | "dates"
   | "html"
   | "broken"
+  | "backup"
   | "storage";
 
 export class ImportError extends Error {

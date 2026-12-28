@@ -17,10 +17,20 @@ export function indexBook(raw: RawMessage[]): BookIndex {
   const byDay = new Map<string, Message[]>();
   const byId = new Map<string, Message>();
   const repeats = new Map<string, number>();
+  // Tin xếp theo thời gian, nên chỉ cần tính lại ngày khi đã qua nửa đêm.
+  let k = "";
+  let dayStart = 0;
+  let dayEnd = 0;
   for (const r of raw) {
+    if (!k || r.t < dayStart || r.t >= dayEnd) {
+      const date = new Date(r.t);
+      k = dayKey(date);
+      dayStart = addDays(date, 0).getTime();
+      dayEnd = addDays(date, 1).getTime();
+    }
     let id = `${r.t}-${r.f}`;
     for (let n = 1; byId.has(id); n++) id = `${r.t}-${r.f}-${n}`;
-    const m: Message = { ...r, id, k: dayKey(new Date(r.t)) };
+    const m: Message = { ...r, id, k };
     messages.push(m);
     byId.set(id, m);
     const day = byDay.get(m.k);
@@ -37,7 +47,12 @@ export function indexBook(raw: RawMessage[]): BookIndex {
 
 const START = "(?:^|[^\\p{L}])";
 const STOP = "(?![\\p{L}])";
-const word = (inside: string) => new RegExp(`${START}(?:${inside})${STOP}`, "iu");
+/** Tìm thô trước cho nhanh, thấy rồi mới xét ranh giới từ. */
+export const word = (inside: string) => {
+  const rough = new RegExp(inside, "i");
+  const exact = new RegExp(`${START}(?:${inside})${STOP}`, "iu");
+  return { test: (s: string) => rough.test(s) && exact.test(s) };
+};
 
 const YOU = "cậu|em|anh|bạn|nhau|bé|vợ|chồng|mày|tớ|ck|vk|a|e";
 const MISS = word(`nhớ (?:${YOU}|quá|ghê|lắm)|miss (?:you|u)`);
@@ -323,6 +338,17 @@ export function guessPool(index: BookIndex, names: [string, string]): Message[] 
 
 // ---------- tìm kiếm ----------
 
+const plainText = new WeakMap<Message, string>();
+
+function withoutAccents(m: Message): string {
+  let plain = plainText.get(m);
+  if (plain === undefined) {
+    plain = removeAccentsLower(m.s ?? "");
+    plainText.set(m, plain);
+  }
+  return plain;
+}
+
 /** Gõ không dấu thì tìm cả câu có dấu, gõ có dấu thì tìm đúng dấu đó. */
 export function searchMessages(index: BookIndex, query: string): Message[] {
   const exact = query.trim().toLowerCase().normalize("NFC");
@@ -331,9 +357,8 @@ export function searchMessages(index: BookIndex, query: string): Message[] {
   const accented = plain !== exact;
   return index.messages
     .filter(
-      ({ s }) =>
-        s &&
-        (accented ? s.toLowerCase() : removeAccentsLower(s)).includes(accented ? exact : plain),
+      (m) =>
+        m.s && (accented ? m.s.toLowerCase().includes(exact) : withoutAccents(m).includes(plain)),
     )
     .reverse();
 }
