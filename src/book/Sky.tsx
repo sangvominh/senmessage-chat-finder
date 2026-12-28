@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import { daysBetween, fromKey } from "../utils/dates";
 import { seededRandom } from "../utils/random";
+import { messageById } from "./analysis";
 import { useBook } from "./context";
 import type { OpenedLetter } from "./moments";
 import Rooftops from "./Rooftops";
@@ -28,7 +29,7 @@ export default function Sky({ letter, opened, children }: SkyProps) {
   const stars = useRef<Star[]>([]);
 
   const golden = useMemo(
-    () => new Set(opened.map((o) => index.byId.get(o.id)?.k ?? "")),
+    () => new Set(opened.map((o) => messageById(index, o.id)?.k ?? "")),
     [index, opened],
   );
 

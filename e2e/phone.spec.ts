@@ -1,6 +1,8 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { preview } from "vite";
 import {
+  albumLetters,
   chooseFile,
   expectBook,
   expectFitsScreen,
@@ -58,6 +60,63 @@ test("nhập file zip nhỏ, mở thư, tải lại trang: tin và thư vẫn c�
   await page.reload();
   await expectBook(page);
   await expectLetterKept(page);
+});
+
+test("ẩn một lá thư rồi tải lại: lá đó không quay lại", async ({ page }) => {
+  await importSmallChat(page);
+  await page.getByRole("button", { name: TEXT.todayLetter }).click();
+  const letter = page.getByRole("dialog", { name: TEXT.letter });
+  const hide = letter.getByRole("button", { name: TEXT.hide });
+  await expect(async () => {
+    if (await hide.isHidden()) await letter.getByText(TEXT.hurry).click({ timeout: 500 });
+    await expect(hide).toBeVisible({ timeout: 100 });
+  }).toPass();
+  const line = await letter.locator("button.bubble").first().innerText();
+  await hide.click();
+  await letter.getByRole("button", { name: TEXT.hideSure }).click();
+  await expect(letter).toBeHidden();
+
+  await page.reload();
+  await expectBook(page);
+  expect(await albumLetters(page)).toEqual([]);
+  await page.goto("./");
+  await page.getByRole("button", { name: TEXT.todayLetter }).click();
+  const first = letter.locator("button.bubble").first();
+  await expect(first).toBeVisible();
+  expect(await first.innerText()).not.toBe(line);
+});
+
+test("lưu bản dự phòng rồi mở trên máy khác: album giống hệt", async ({ page, browser }) => {
+  // Không có bảng chia sẻ thì app tải file về, bài thử mới lấy được file.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { value: () => false });
+  });
+  await importSmallChat(page);
+  await readTodayLetter(page);
+  await page.getByRole("button", { name: TEXT.menu }).click();
+  const downloading = page.waitForEvent("download");
+  await page.getByRole("button", { name: TEXT.saveBackup }).click();
+  const download = await downloading;
+  const buffer = await readFile(await download.path());
+  await page.reload();
+  const before = await albumLetters(page);
+  expect(before).toHaveLength(1);
+
+  const other = await browser.newContext(test.info().project.use);
+  try {
+    const phone = await other.newPage();
+    await phone.goto("./");
+    await chooseFile(phone, {
+      name: download.suggestedFilename(),
+      mimeType: "application/json",
+      buffer,
+    });
+    await phone.getByRole("button", { name: TEXT.restore }).click();
+    await expectBook(phone);
+    expect(await albumLetters(phone)).toEqual(before);
+  } finally {
+    await other.close();
+  }
 });
 
 test("mất mạng: app và tin nhắn vẫn mở được", async ({ page }) => {

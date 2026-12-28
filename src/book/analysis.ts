@@ -6,42 +6,65 @@ export interface BookIndex {
   messages: Message[];
   days: string[];
   byDay: Map<string, Message[]>;
-  byId: Map<string, Message>;
   /** Số lần mỗi câu được nhắn y hệt, để nhận ra câu đặc biệt. */
   repeats: Map<string, number>;
   years: string[];
 }
 
+const inOrder = (raw: RawMessage[]) => raw.every((r, i) => i === 0 || raw[i - 1]!.t <= r.t);
+
 export function indexBook(raw: RawMessage[]): BookIndex {
+  // Các hàm bên dưới đều dựa vào thứ tự thời gian. Tin lưu trên máy vốn đã xếp sẵn.
+  const sorted = inOrder(raw) ? raw : raw.slice().sort((a, b) => a.t - b.t);
   const messages: Message[] = [];
   const byDay = new Map<string, Message[]>();
-  const byId = new Map<string, Message>();
   const repeats = new Map<string, number>();
-  // Tin xếp theo thời gian, nên chỉ cần tính lại ngày khi đã qua nửa đêm.
+  // Chỉ cần tính lại ngày khi đã qua nửa đêm.
   let k = "";
-  let dayStart = 0;
-  let dayEnd = 0;
-  for (const r of raw) {
-    if (!k || r.t < dayStart || r.t >= dayEnd) {
+  let dayEnd = -Infinity;
+  let day: Message[] = [];
+  let lastTime = NaN;
+  /** Mỗi người đã có mấy tin ở đúng thời điểm này. */
+  let same: [number, number] = [0, 0];
+  for (const r of sorted) {
+    if (r.t >= dayEnd) {
       const date = new Date(r.t);
       k = dayKey(date);
-      dayStart = addDays(date, 0).getTime();
       dayEnd = addDays(date, 1).getTime();
+      day = [];
+      byDay.set(k, day);
     }
-    let id = `${r.t}-${r.f}`;
-    for (let n = 1; byId.has(id); n++) id = `${r.t}-${r.f}-${n}`;
-    const m: Message = { ...r, id, k };
+    if (r.t !== lastTime) {
+      lastTime = r.t;
+      same = [0, 0];
+    }
+    const n = same[r.f]++;
+    const m: Message = { ...r, id: n ? `${r.t}-${r.f}-${n}` : `${r.t}-${r.f}`, k };
     messages.push(m);
-    byId.set(id, m);
-    const day = byDay.get(m.k);
-    if (day) day.push(m);
-    else byDay.set(m.k, [m]);
+    day.push(m);
     if (m.s) repeats.set(m.s, (repeats.get(m.s) ?? 0) + 1);
   }
   const days = [...byDay.keys()];
-  const years = [...new Set(days.map((k) => k.slice(0, 4)))];
-  return { messages, days, byDay, byId, repeats, years };
+  const years = [...new Set(days.map((d) => d.slice(0, 4)))];
+  return { messages, days, byDay, repeats, years };
 }
+
+/** Vị trí của một tin theo mã, -1 nếu không có. Mã bắt đầu bằng thời điểm gửi nên tìm nhị phân được. */
+export function positionOf({ messages }: BookIndex, id: string): number {
+  const t = Number.parseInt(id, 10);
+  let from = 0;
+  let to = messages.length;
+  while (from < to) {
+    const middle = (from + to) >> 1;
+    if (messages[middle]!.t < t) from = middle + 1;
+    else to = middle;
+  }
+  for (let i = from; messages[i]?.t === t; i++) if (messages[i]?.id === id) return i;
+  return -1;
+}
+
+export const messageById = (index: BookIndex, id: string): Message | undefined =>
+  index.messages[positionOf(index, id)];
 
 // ---------- đọc cảm xúc trong câu chữ ----------
 
@@ -317,7 +340,8 @@ function signaturePhrases(messages: Message[]): [string | null, string | null] {
 
 /** Những năm đủ tin để kể thành recap, mới nhất đứng trước. */
 export function recapYears(index: BookIndex): string[] {
-  const count = (y: string) => index.messages.filter((m) => m.k.startsWith(y)).length;
+  const count = (y: string) =>
+    index.days.reduce((n, k) => (k.startsWith(y) ? n + (index.byDay.get(k)?.length ?? 0) : n), 0);
   const enough = index.years.filter((y) => count(y) >= 20);
   return (enough.length ? enough : index.years).slice().reverse();
 }
