@@ -71,3 +71,21 @@ export async function makeZip(files: Record<string, string>, compress = true): P
   end.setUint32(16, offset, true);
   return new File([...parts, ...directory, end.buffer], "instagram-thu.zip");
 }
+
+/** File tin nhắn mã hoá của Messenger, theo mẫu trong các nguồn ghi ở parse-messenger.ts. */
+export function encryptedJson(name: string, people: string[], messages: FakeMessage[]): string {
+  return JSON.stringify({
+    participants: people,
+    threadName: name,
+    messages: messages.map((m) => ({
+      senderName: m.from,
+      timestamp: m.t,
+      type: m.extra?.media ? "media" : "text",
+      text: m.text ?? "",
+      isUnsent: false,
+      media: [],
+      reactions: [],
+      ...m.extra,
+    })),
+  });
+}
