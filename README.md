@@ -1,10 +1,10 @@
 # SenMessage 💌
 
-Biến tin nhắn Instagram của hai người thành recap và cuốn kỷ niệm. Dùng ngay trên điện thoại.
+Mỗi ngày mở một lá thư, gặp lại một đoạn chat cũ của hai người. Dùng ngay trên điện thoại.
 
 ## **[Mở SenMessage](https://sangvominh.github.io/senmessage-chat-finder/)**
 
-Bấm **Xem thử** để xem trước với tin nhắn mẫu.
+Bấm **Xem thử với tin nhắn mẫu** để xem trước. Đó là tin nhắn bịa của An và Vy.
 
 ## Cách dùng
 
@@ -21,19 +21,18 @@ Instagram gửi email khi file xong, có thể mất vài giờ đến vài ngà
 
 **3. Chọn file**
 
-Mở lại SenMessage, bấm **Đã tải file về → Chọn file**. Không cần giải nén. Chọn một người, đặt tên gọi, rồi xem recap.
+Mở lại SenMessage, bấm **Đã tải file về → Chọn file**. Không cần giải nén. Chọn một người, đặt tên gọi, rồi mở lá thư đầu tiên.
 
 ## Có gì trong app
 
-| Mục         | Để làm gì                                           |
-| ----------- | --------------------------------------------------- |
-| **Hôm nay** | Ngày này năm xưa hai bạn nhắn gì                    |
-| **Recap**   | Xem lại từng năm, chia sẻ thành ảnh story           |
-| **Đoán**    | Ai đã nói câu này, năm nào                          |
-| **Hũ**      | Giữ những tin nhắn bạn thích                        |
-| **Mốc**     | Lần đầu nói nhớ, cuộc gọi dài nhất, mốc bạn tự thêm |
+| Mục         | Để làm gì                                                     |
+| ----------- | ------------------------------------------------------------- |
+| **Hôm nay** | Lá thư của ngày hôm nay. Kéo xuống để xem ngày này năm xưa    |
+| **Album**   | Những lá thư đã mở                                            |
+| **Recap**   | Xem lại từng năm, chia sẻ thành ảnh story                     |
+| **Thêm**    | Các mốc, trò đoán, hũ, lời hứa, thư gửi tương lai và tìm kiếm |
 
-Trong **Hôm nay** còn có lời hứa chưa làm, thư gửi tương lai và tìm kiếm.
+**App chọn thư thế nào?** Ưu tiên chuyện đáng nhớ của đúng ngày này năm xưa, rồi đến những đoạn ngọt ngào hoặc có cuộc gọi. Mỗi lá chỉ gửi một lần. Đoạn có nhắc chia tay, tang lễ hay mật khẩu thì không được chọn.
 
 ## Hỏi nhanh
 
@@ -72,7 +71,7 @@ npm run dev
 ```
 src/
 ├── import/    # Các bước nhập, đọc zip, đọc JSON và HTML của Meta
-├── book/      # Các màn hình, recap, và analysis.ts (mọi phép tính)
+├── book/      # Các màn hình, recap, analysis.ts (phép tính), moments.ts (chọn thư mỗi ngày)
 ├── storage/   # IndexedDB cho tin nhắn, localStorage cho hũ, thư, mốc
 ├── demo/      # Tin nhắn mẫu
 ├── ui/        # Thành phần dùng chung

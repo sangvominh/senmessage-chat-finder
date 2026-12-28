@@ -15,6 +15,8 @@ const PATHS = {
   bell: "M6 17V11a6 6 0 0 1 12 0v6l2 1H4zM10 21h4",
   back: "M15 5l-7 7 7 7",
   next: "M9 5l7 7-7 7",
+  album: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  more: "M4 7h16M4 12h16M4 17h16",
   close: "M6 6l12 12M18 6L6 18",
   menu: "M5 12h.1M12 12h.1M19 12h.1",
   share: "M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2",

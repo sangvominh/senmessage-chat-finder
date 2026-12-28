@@ -204,7 +204,10 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
   const screens: Record<Step, () => ReactNode> = {
     start: () => (
       <>
-        <h1>Mở lại chuyện của hai bạn</h1>
+        <h1>Mỗi ngày mở một kỷ niệm của hai bạn</h1>
+        <p className="soft">
+          Đoạn chat cũ trên Instagram được gói thành lá thư. Mỗi ngày bạn mở một lá.
+        </p>
         <button
           className="main"
           onClick={() => {
@@ -213,7 +216,7 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
         >
           Bắt đầu
         </button>
-        <button onClick={onDemo}>Xem thử</button>
+        <button onClick={onDemo}>Xem thử với tin nhắn mẫu</button>
         <InstallButton />
         <button
           className="bare"
@@ -417,7 +420,7 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
             </div>
           </div>
           <button className="main" disabled={saving}>
-            {saving ? "Đang mở" : "Xem recap"}
+            {saving ? "Đang mở" : "Nhận lá thư đầu tiên"}
           </button>
         </form>
       ),

@@ -1,8 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react";
-import { daysBetween, formatDay, fromKey } from "../utils/dates";
+import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { daysBetween, fromKey } from "../utils/dates";
 import { seededRandom } from "../utils/random";
-import type { PastDay } from "./analysis";
 import { useBook } from "./context";
+import type { OpenedLetter } from "./moments";
 import Rooftops from "./Rooftops";
 
 interface Star {
@@ -13,21 +13,30 @@ interface Star {
   glow: number;
 }
 
-/** Phần trên cùng có nút ở góc phải. */
-const CORNER_BUTTON = 76;
+/** Mỗi ngày có nhắn tin là một ngôi sao, cũ bên trái. Ngày đã mở thư thì sao hoá vàng. */
+interface SkyProps {
+  /** Lá thư treo giữa trời. */
+  letter: ReactNode;
+  opened: OpenedLetter[];
+  children: ReactNode;
+}
 
-/** Bầu trời: mỗi ngày có nhắn tin là một ngôi sao, xếp từ trái sang phải theo thời gian. */
-export default function Sky({ past, children }: { past: PastDay[]; children: ReactNode }) {
+export default function Sky({ letter, opened, children }: SkyProps) {
   const { index, today, openDay } = useBook();
   const canvas = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLDivElement>(null);
   const stars = useRef<Star[]>([]);
 
+  const golden = useMemo(
+    () => new Set(opened.map((o) => index.byId.get(o.id)?.k ?? "")),
+    [index, opened],
+  );
+
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
     const paint = () => {
-      stars.current = drawSky(el, overlay.current, index.days, past, today, (k) => {
+      stars.current = drawSky(el, overlay.current, index.days, golden, today, (k) => {
         return index.byDay.get(k)?.length ?? 0;
       });
     };
@@ -37,7 +46,7 @@ export default function Sky({ past, children }: { past: PastDay[]; children: Rea
     return () => {
       observer.disconnect();
     };
-  }, [index, past, today]);
+  }, [index, golden, today]);
 
   return (
     <header className="sky">
@@ -53,6 +62,7 @@ export default function Sky({ past, children }: { past: PastDay[]; children: Rea
         }}
       />
       <Rooftops />
+      {letter}
       <div className="sky-text" ref={overlay}>
         {children}
       </div>
@@ -77,7 +87,7 @@ function drawSky(
   canvas: HTMLCanvasElement,
   overlay: HTMLElement | null,
   days: string[],
-  past: PastDay[],
+  golden: Set<string>,
   today: Date,
   countOf: (k: string) => number,
 ): Star[] {
@@ -94,7 +104,6 @@ function drawSky(
   const box = canvas.getBoundingClientRect();
   const text = [...(overlay?.children ?? [])].map((c) => c.getBoundingClientRect());
   const textBottom = Math.max(0, ...text.map((r) => r.bottom - box.top)) + 14;
-  const textRight = Math.max(0, ...text.map((r) => r.right - box.left)) + 12;
   const horizon = height * 0.66;
   const busiest = Math.max(1, ...days.map(countOf));
 
@@ -104,27 +113,17 @@ function drawSky(
     const random = seededRandom(i * 31 + 7);
     random();
     const x = 14 + (width - 28) * Math.min(1, daysBetween(first, fromKey(k)) / span);
-    const top = x > textRight ? CORNER_BUTTON : textBottom;
     return {
       k,
       x,
-      y: top + random() * Math.max(30, horizon - top),
+      y: textBottom + random() * Math.max(30, horizon - textBottom),
       glow: Math.sqrt(countOf(k) / busiest),
     };
   });
 
-  const labelled = past.flatMap((p, i) => {
-    const star = stars[days.indexOf(p.k)];
-    if (!star) return [];
-    star.y = Math.max(textBottom + 14, height * 0.36) + i * Math.max(24, height * 0.05);
-    return [star];
-  });
-  const covered = (s: Star) =>
-    labelled.some((l) => Math.abs(s.y - l.y) < 13 && Math.abs(s.x - l.x) < 118);
-
   ctx.fillStyle = "#fff1ec";
   for (const s of stars) {
-    if (covered(s)) continue;
+    if (golden.has(s.k)) continue;
     ctx.globalAlpha = 0.3 + s.glow * 0.7;
     ctx.beginPath();
     ctx.arc(s.x, s.y, 0.5 + s.glow * 1.5, 0, 7);
@@ -133,19 +132,14 @@ function drawSky(
 
   ctx.globalAlpha = 1;
   ctx.fillStyle = "#ffe28a";
-  ctx.font = '600 14px "Be Vietnam Pro", sans-serif';
-  ctx.textBaseline = "middle";
-  for (const s of labelled) {
+  for (const s of stars.filter((x) => golden.has(x.k))) {
     ctx.beginPath();
     for (let j = 0; j < 8; j++) {
       const angle = (j * Math.PI) / 4;
-      const r = j % 2 ? 3.5 : 12;
+      const r = j % 2 ? 2.6 : 9;
       ctx.lineTo(s.x + Math.sin(angle) * r, s.y - Math.cos(angle) * r);
     }
     ctx.fill();
-    const label = formatDay(s.k);
-    const w = ctx.measureText(label).width;
-    ctx.fillText(label, s.x + 18 + w > width - 8 ? s.x - 18 - w : s.x + 18, s.y);
   }
   return stars;
 }

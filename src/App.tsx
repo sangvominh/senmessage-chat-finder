@@ -10,7 +10,6 @@ type Screen = "loading" | "import" | "book" | "demo";
 export default function App() {
   const [screen, setScreen] = useState<Screen>("loading");
   const [book, setBook] = useState<Book | null>(null);
-  const [fresh, setFresh] = useState(false);
   const demo = useMemo(() => (screen === "demo" ? demoBook() : null), [screen]);
 
   useEffect(() => {
@@ -37,7 +36,6 @@ export default function App() {
         current={book}
         onDone={(saved) => {
           setBook(saved);
-          setFresh(true);
           setScreen("book");
         }}
         onDemo={() => {
@@ -46,7 +44,6 @@ export default function App() {
         onCancel={
           book
             ? () => {
-                setFresh(false);
                 setScreen("book");
               }
             : undefined
@@ -62,7 +59,6 @@ export default function App() {
       key={screen}
       book={shown}
       demo={screen === "demo"}
-      autoPlay={screen === "demo" || fresh}
       onImport={showImport}
       onErase={async () => {
         await clearEverything();

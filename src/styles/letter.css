@@ -1,0 +1,259 @@
+/* phong bì */
+.envelope {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.envelope .flap-up,
+.envelope .flap-down {
+  transform-box: fill-box;
+}
+.envelope .flap-up {
+  transform-origin: bottom;
+}
+.envelope .flap-down {
+  transform-origin: top;
+}
+.envelope .seal {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.envelope.sealed .flap-up,
+.envelope.sealed .paper,
+.envelope.open .flap-down,
+.envelope.open .seal {
+  visibility: hidden;
+}
+.envelope.open .paper {
+  transform: translateY(-58px);
+}
+.envelope.opening .seal {
+  animation: seal-break 0.5s 0.2s ease-in both;
+}
+.envelope.opening .flap-down {
+  animation: flap-down 0.3s 0.6s ease-in both;
+}
+.envelope.opening .flap-up {
+  animation: flap-up 0.3s 0.9s ease-out both;
+}
+.envelope.opening .paper {
+  animation: paper-rise 0.8s 1.1s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+@keyframes seal-break {
+  40% {
+    transform: scale(1.35) rotate(-12deg);
+    opacity: 1;
+  }
+  to {
+    transform: scale(0) rotate(40deg);
+    opacity: 0;
+  }
+}
+@keyframes flap-down {
+  to {
+    transform: scaleY(0);
+  }
+}
+@keyframes flap-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes paper-rise {
+  to {
+    transform: translateY(-80px);
+  }
+}
+
+/* lá thư trên bầu trời */
+.daily {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 25%;
+  width: min(56vw, 270px, 34svh);
+  margin: auto;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+  background: none;
+  border-radius: 24px;
+  color: #fff1ec;
+}
+.daily.waiting .envelope {
+  animation: sway 3.6s ease-in-out infinite;
+  filter: drop-shadow(0 0 26px #ffe28a99);
+}
+.daily b {
+  justify-self: center;
+  padding: 11px 24px;
+  border-radius: 26px;
+  background: #ffdf3d;
+  color: var(--dark);
+  font: 400 18px/1.3 var(--display);
+}
+.daily.read {
+  width: min(38vw, 180px, 24svh);
+}
+.daily.read b {
+  white-space: nowrap;
+  background: #2b0f1dcc;
+  color: #fff1ec;
+}
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg) translateY(-8px);
+  }
+}
+
+/* đọc thư */
+.letter-dialog {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  background: linear-gradient(#2b0f1d, #51203a);
+}
+.letter {
+  min-height: 100%;
+  max-width: 560px;
+  margin: auto;
+  padding: calc(64px + var(--safe-top)) 20px calc(20px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+}
+.letter-opening {
+  width: min(74vw, 320px);
+  margin: auto;
+}
+.letter header {
+  text-align: center;
+}
+.letter h2 {
+  font-size: clamp(38px, 11vw, 60px);
+}
+.letter-ago {
+  color: #ffe28a;
+  font-weight: 600;
+}
+.letter .chat {
+  flex: 1;
+  justify-content: center;
+  gap: 10px;
+  margin-block: 26px;
+  font-size: 18px;
+}
+.letter .bubble:disabled {
+  color: var(--dark);
+}
+.letter .arrive {
+  animation: arrive 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  transform-origin: 0 100%;
+}
+.letter .arrive.p1 {
+  transform-origin: 100% 100%;
+}
+@keyframes arrive {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+.typing {
+  display: flex;
+  gap: 5px;
+  padding-block: 16px;
+}
+.typing i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #6b2c43;
+  animation: typing 1s ease-in-out infinite;
+}
+.typing i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typing {
+  50% {
+    transform: translateY(-5px);
+    opacity: 0.4;
+  }
+}
+.letter-end {
+  text-align: center;
+}
+.letter-end div,
+.letter-end form {
+  display: grid;
+  gap: 10px;
+}
+.letter-end button {
+  min-height: 54px;
+}
+.letter-close {
+  position: fixed;
+  top: calc(8px + var(--safe-top));
+  right: 8px;
+}
+.sample {
+  width: fit-content;
+  margin: 0 auto 10px;
+  padding: 4px 14px;
+  border-radius: 16px;
+  background: #fff1ec;
+  color: var(--dark);
+  font-size: 14px;
+  font-weight: 600;
+}
+.sample.pinned {
+  position: absolute;
+  z-index: 4;
+  top: calc(20px + var(--safe-top));
+  left: 16px;
+}
+
+/* album */
+.album {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+.album button {
+  aspect-ratio: 4/5;
+  padding: 16px;
+  border-radius: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  color: var(--dark);
+  text-align: start;
+}
+.album b {
+  font-size: 19px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+.album small {
+  font-size: 13px;
+  font-weight: 600;
+}
+.album-empty {
+  display: grid;
+  gap: 20px;
+  width: min(60%, 240px);
+  margin: 20px auto;
+  color: inherit;
+  text-align: center;
+  font-weight: 600;
+}
