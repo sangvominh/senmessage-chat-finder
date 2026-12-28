@@ -4,6 +4,7 @@ import { demoBook } from "./demo/demo-book";
 import ImportFlow from "./import/ImportFlow";
 import type { Book } from "./model";
 import { clearEverything, loadBook } from "./storage/book-store";
+import Loading from "./ui/Loading";
 
 type Screen = "loading" | "import" | "book" | "demo";
 
@@ -17,8 +18,13 @@ export default function App() {
     loadBook()
       .catch(() => null)
       .then((saved) => {
-        setBook(saved);
-        setScreen(saved ? "book" : "import");
+        // Để màn hình chờ kịp hiện ra, vì đọc cuốn dài sẽ chiếm máy một lúc.
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            setBook(saved);
+            setScreen(saved ? "book" : "import");
+          });
+        });
       })
       .catch(console.error);
   }, []);
@@ -28,7 +34,7 @@ export default function App() {
     setScreen("import");
   };
 
-  if (screen === "loading") return null;
+  if (screen === "loading") return <Loading />;
 
   if (screen === "import" || (screen === "book" && !book)) {
     return (

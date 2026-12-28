@@ -1,7 +1,7 @@
 import type { Message } from "../model";
 import { addDays, dayKey, daysBetween, formatDuration, fromKey } from "../utils/dates";
 import { seededRandom } from "../utils/random";
-import { findMilestones, sweetness, type BookIndex } from "./analysis";
+import { findMilestones, sweetness, word, type BookIndex } from "./analysis";
 
 /** Một đoạn chat trọn vẹn, đủ ngắn để đọc hết trong một lần mở thư. */
 export interface Moment {
@@ -35,8 +35,9 @@ const MEMORABLE = 60;
 
 const LINK = /https?:\/\/|www\./i;
 /** Những chuyện không nên bất ngờ hiện lại: chia tay, tang lễ, mật khẩu, mã xác nhận. */
-const LEAVE_ALONE =
-  /(?:^|[^\p{L}])(?:chia tay|hết yêu|hết thương|đám tang|qua đời|tự tử|ung thư|mật khẩu|password|pass wifi|otp|mã xác (?:nhận|minh|thực)|số tài khoản|stk)(?![\p{L}])/iu;
+const LEAVE_ALONE = word(
+  "chia tay|hết yêu|hết thương|đám tang|qua đời|tự tử|ung thư|mật khẩu|password|pass wifi|otp|mã xác (?:nhận|minh|thực)|số tài khoản|stk",
+);
 
 function scoreOf(m: Message, index: BookIndex): number {
   if (m.call) return Math.min(30, 8 + m.call / 240);

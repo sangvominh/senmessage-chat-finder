@@ -13,15 +13,17 @@ Bấm **Xem thử với tin nhắn mẫu** để xem trước. Đó là tin nh�
 - **iPhone:** mở link bằng Safari, bấm **Chia sẻ → Thêm vào MH chính**. Sau đó mở app từ màn hình chính rồi mới nhập tin nhắn.
 - **Android:** mở link bằng Chrome, bấm **Thêm vào màn hình chính** trong app hoặc trong menu ⋮.
 
-**2. Xin file từ Instagram**
+**2. Xin file tin nhắn**
 
-Bấm **Bắt đầu → Mở Instagram** rồi xác nhận. Nếu trang chưa chọn sẵn, hãy chọn: xuất ra thiết bị, chỉ **Tin nhắn**, từ trước đến nay, định dạng **JSON**.
+_Instagram:_ bấm **Bắt đầu → Instagram → Mở Instagram** rồi xác nhận. Nếu trang chưa chọn sẵn, hãy chọn: xuất ra thiết bị, chỉ **Tin nhắn**, từ trước đến nay, định dạng **JSON**.
 
 Instagram gửi email khi file xong, có thể mất vài giờ đến vài ngày. Nhớ tải trong 4 ngày.
 
+_Messenger:_ mở [trang tải tin nhắn mã hoá](https://www.facebook.com/secure_storage/dyi), tốt nhất là trên máy tính, tải file zip rồi chuyển sang điện thoại.
+
 **3. Chọn file**
 
-Mở lại SenMessage, bấm **Đã tải file về → Chọn file**. Không cần giải nén. Chọn một người, đặt tên gọi, rồi mở lá thư đầu tiên.
+Mở lại SenMessage, bấm **Mình có file rồi → Chọn file**. Không cần giải nén. Chọn một người, đặt tên gọi, rồi mở lá thư đầu tiên.
 
 ## Có gì trong app
 
@@ -38,11 +40,15 @@ Mở lại SenMessage, bấm **Đã tải file về → Chọn file**. Không c�
 
 **Tin nhắn có bị gửi đi đâu không?** Không. App không có máy chủ và chặn mọi kết nối ra ngoài.
 
-**Có mất dữ liệu không?** Tải lại trang thì không mất. Xoá dữ liệu trình duyệt hoặc gỡ app thì mất, nên hãy giữ lại file Instagram.
+**Có mất dữ liệu không?** Tải lại trang thì không mất. Xoá dữ liệu trình duyệt hoặc gỡ app thì mất, nên thỉnh thoảng hãy bấm **⋯ → Lưu bản dự phòng**. Mở lại bản đó bằng **Mình có file rồi**, trên máy nào cũng được.
+
+**Có đoạn chat không muốn thấy lại?** Ở cuối lá thư, bấm **Đừng gửi lại lá này**.
+
+**App có tự nhắc không?** Không, vì app không có máy chủ. Bấm **⋯ → Nhắc mình 8 giờ tối mỗi ngày** để thêm lời nhắc vào lịch của điện thoại.
 
 **Có tin mới thì sao?** Xin file mới, rồi bấm **⋯ → Nhập tin nhắn mới**. Cùng một người thì tin mới được ghép thêm, chọn người khác thì thay cuốn cũ.
 
-**Có dùng được với Messenger hay nhóm chat không?** Chưa. Hiện chỉ có Instagram, trò chuyện hai người.
+**Có dùng được với Messenger hay nhóm chat không?** Messenger thì được, nhóm chat thì chưa. File Messenger mã hoá có thể không có cuộc gọi.
 
 ---
 

@@ -240,7 +240,8 @@ dialog::backdrop {
 .sheet h2 {
   font-size: 26px;
 }
-.sheet button {
+.sheet button,
+.sheet a.btn {
   width: 100%;
   min-height: 54px;
 }

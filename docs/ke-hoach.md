@@ -21,11 +21,11 @@
 ## Tình trạng
 
 - [x] Lá thư mỗi ngày và album
-- [ ] Gửi kỷ niệm, ẩn đoạn không muốn thấy
-- [ ] Lời nhắc mỗi ngày
-- [ ] Nhập từ Messenger
+- [x] Gửi kỷ niệm, ẩn đoạn không muốn thấy
+- [x] Lời nhắc mỗi ngày (chưa thử trên lịch của điện thoại thật)
+- [x] Nhập từ Messenger (chưa thử với file thật)
 - [ ] Kiểm tra tự động trên cỡ điện thoại, tốc độ với cuộc trò chuyện dài
-- [ ] Sao lưu
+- [x] Sao lưu
 - [ ] Thử tổng thể
 
 ## Chưa kiểm chứng được
