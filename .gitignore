@@ -30,3 +30,7 @@ coverage/
 # Misc
 *.tmp
 *.bak
+
+# Playwright
+test-results/
+playwright-report/
