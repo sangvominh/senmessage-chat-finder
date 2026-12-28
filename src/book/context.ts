@@ -11,6 +11,8 @@ export interface BookContextValue {
   bookId: string;
   names: [string, string];
   index: BookIndex;
+  /** Đang xem tin nhắn mẫu, chưa phải tin của người dùng. */
+  demo: boolean;
   today: Date;
   jar: JarNote[];
   setJar: (jar: JarNote[]) => void;

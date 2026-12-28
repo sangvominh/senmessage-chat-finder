@@ -23,6 +23,7 @@ export default function TodaySection({ date, past, onStep }: TodaySectionProps) 
 
   return (
     <section className="today">
+      <p className="meta">Ngày này năm xưa</p>
       <div className="day-row">
         <button
           className="round"
@@ -79,20 +80,6 @@ export default function TodaySection({ date, past, onStep }: TodaySectionProps) 
       ) : (
         <p>Chưa có tin nhắn quanh ngày này.</p>
       )}
-      <nav className="tiles" aria-label="Thêm">
-        <a href="#loi-hua" style={{ background: "#fff1ec", color: "#2b0f1d" }}>
-          <Icon name="check" />
-          Lời hứa
-        </a>
-        <a href="#thu" style={{ background: "#2f3cff", color: "#fff" }}>
-          <Icon name="letter" />
-          Thư
-        </a>
-        <a href="#tim-lai" style={{ background: "#ffdf3d", color: "#2b0f1d" }}>
-          <Icon name="search" />
-          Tìm
-        </a>
-      </nav>
     </section>
   );
 }
