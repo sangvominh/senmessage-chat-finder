@@ -52,7 +52,9 @@ const offline = (): Plugin => ({
 const serviceWorker = (cache: string, files: string[]) => `const CACHE = ${JSON.stringify(cache)};
 const FILES = ${JSON.stringify(files)};
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  // Hỏi lại máy chủ, để không cất nhầm trang cũ còn trong bộ nhớ đệm.
+  const fresh = FILES.map((f) => new Request(f, { cache: "no-cache" }));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(fresh)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(
@@ -70,9 +72,12 @@ self.addEventListener("fetch", (e) => {
   const { request } = e;
   if (request.method !== "GET" || new URL(request.url).origin !== location.origin) return;
   if (request.mode === "navigate") {
-    e.respondWith(fetch(request).catch(() => caches.match("./")));
+    e.respondWith(fetch(request).catch(() => caches.match("./", { ignoreVary: true })));
   } else {
-    e.respondWith(caches.match(request).then((hit) => hit ?? fetch(request)));
+    // Máy chủ có thể trả "Vary: Origin", mà tên file đã có mã riêng nên không cần so.
+    e.respondWith(
+      caches.match(request, { ignoreVary: true }).then((hit) => hit ?? fetch(request)),
+    );
   }
 });
 `;
@@ -82,5 +87,5 @@ export default defineConfig({
   // Đường dẫn tương đối để chạy được ở bất kỳ thư mục nào, kể cả GitHub Pages.
   base: "./",
   plugins: [react(), lockdown(), offline()],
-  test: { environment: "jsdom" },
+  test: { environment: "jsdom", include: ["src/**/*.test.ts"] },
 });
