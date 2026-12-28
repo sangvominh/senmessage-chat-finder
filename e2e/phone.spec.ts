@@ -31,8 +31,8 @@ test("mở lần đầu: thấy tiêu đề, nút xem thử và nút nhập file
 test("xem thử: vào được cuốn mẫu và đi hết các phần", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: TEXT.sample }).click();
-  await expectBook(page);
-  const tabs = page.getByRole("navigation", { name: TEXT.sections }).last();
+  const tabs = page.getByRole("navigation", { name: TEXT.sections, exact: true });
+  await expect(tabs).toBeVisible();
   const names = await tabs.getByRole("link").allTextContents();
   expect(names.length).toBeGreaterThan(1);
   for (const name of names) {

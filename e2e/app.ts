@@ -61,7 +61,7 @@ export async function importSmallChat(page: Page, url = "./") {
 }
 
 export async function expectBook(page: Page) {
-  await expect(page.getByRole("navigation", { name: TEXT.sections })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: TEXT.sections, exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: /Linh|Trần/ })).toBeVisible();
 }
 
