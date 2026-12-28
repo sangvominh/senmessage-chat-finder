@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { preview } from "vite";
 import {
   chooseFile,
-  closeRecap,
   expectBook,
   expectFitsScreen,
+  expectLetterKept,
   importSmallChat,
+  readTodayLetter,
   smallExport,
   TEXT,
 } from "./app";
@@ -29,10 +31,12 @@ test("mở lần đầu: thấy tiêu đề, nút xem thử và nút nhập file
 test("xem thử: vào được cuốn mẫu và đi hết các phần", async ({ page }) => {
   await page.goto("./");
   await page.getByRole("button", { name: TEXT.sample }).click();
-  await closeRecap(page);
-  const links = page.getByRole("navigation", { name: TEXT.sections }).getByRole("link");
-  await expect(links.first()).toBeVisible();
-  for (const link of await links.all()) {
+  await expectBook(page);
+  const tabs = page.getByRole("navigation", { name: TEXT.sections }).last();
+  const names = await tabs.getByRole("link").allTextContents();
+  expect(names.length).toBeGreaterThan(1);
+  for (const name of names) {
+    const link = tabs.getByRole("link", { name });
     await link.click();
     await expect(link).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("main")).not.toBeEmpty();
@@ -40,19 +44,34 @@ test("xem thử: vào được cuốn mẫu và đi hết các phần", async ({
   }
 });
 
-test("nhập file zip nhỏ rồi tải lại trang: tin vẫn còn", async ({ page }) => {
-  await importSmallChat(page);
-  await expectFitsScreen(page);
-  await page.reload();
-  await expectBook(page);
+test("xem thử: mở lá thư hôm nay rồi thấy nó trong album", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: TEXT.sample }).click();
+  await readTodayLetter(page);
+  await expectLetterKept(page);
 });
 
-test("mất mạng: app và tin nhắn vẫn mở được", async ({ page, context }) => {
+test("nhập file zip nhỏ, mở thư, tải lại trang: tin và thư vẫn còn", async ({ page }) => {
   await importSmallChat(page);
-  // Lần tải đầu tiên cài sw.js, xong mới ngắt mạng.
-  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-  await context.setOffline(true);
-  await page.goto("./");
+  await expectFitsScreen(page);
+  await readTodayLetter(page);
+  await page.reload();
+  await expectBook(page);
+  await expectLetterKept(page);
+});
+
+test("mất mạng: app và tin nhắn vẫn mở được", async ({ page }) => {
+  // Tắt hẳn máy chủ, vì chế độ ngoại tuyến giả lập của WebKit không chạy được với sw.js.
+  const server = await preview({ preview: { port: 0 }, logLevel: "silent" });
+  const url = server.resolvedUrls?.local[0] ?? "";
+  try {
+    await importSmallChat(page, url);
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  } finally {
+    await server.close();
+  }
+  await expect(fetch(url)).rejects.toThrow();
+  await page.goto(url);
   await expectBook(page);
 });
 
