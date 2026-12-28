@@ -1,15 +1,20 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { Book, Message } from "../model";
 import { usePersisted } from "../storage/persisted";
-import { addDays, startOfToday } from "../utils/dates";
+import { addDays, dayKey, startOfToday } from "../utils/dates";
 import Icon, { type IconName } from "../ui/Icon";
 import { indexBook, pastDays, recapYears } from "./analysis";
 import { BookContext, type JarNote } from "./context";
+import AlbumSection from "./AlbumSection";
 import DayDialog, { type OpenDay } from "./DayDialog";
+import Envelope from "./Envelope";
 import GuessSection from "./GuessSection";
 import JarSection from "./JarSection";
+import LetterDialog from "./LetterDialog";
 import LettersSection from "./LettersSection";
 import MenuDialog from "./MenuDialog";
+import { findMoments, letterFor, reopen, type Moment, type OpenedLetter } from "./moments";
+import MoreSection from "./MoreSection";
 import PromisesSection from "./PromisesSection";
 import RecapSection from "./RecapSection";
 import SearchSection from "./SearchSection";
@@ -19,14 +24,13 @@ import TimelineSection from "./TimelineSection";
 import TodaySection from "./TodaySection";
 
 const TABS: [string, string, IconName][] = [
-  ["hom-nay", "Hôm nay", "today"],
+  ["hom-nay", "Hôm nay", "letter"],
+  ["album", "Album", "album"],
   ["tong-ket", "Recap", "recap"],
-  ["doan", "Đoán", "guess"],
-  ["hu", "Hũ", "jar"],
-  ["dong-thoi-gian", "Mốc", "flag"],
+  ["them", "Thêm", "more"],
 ];
-/** Mở từ trang Hôm nay, nên thanh dưới vẫn sáng ở Hôm nay. */
-const EXTRA = ["loi-hua", "thu", "tim-lai"];
+/** Mở từ trang Thêm, nên thanh dưới vẫn sáng ở Thêm. */
+const EXTRA = ["dong-thoi-gian", "doan", "hu", "loi-hua", "thu", "tim-lai"];
 
 const subscribeHash = (change: () => void) => {
   window.addEventListener("hashchange", change);
@@ -40,28 +44,79 @@ function useSection(): string {
   return EXTRA.includes(hash) || TABS.some(([id]) => id === hash) ? hash : "hom-nay";
 }
 
+/** App nằm sẵn trên điện thoại nhiều ngày liền, nên phải tự nhận ra đã sang ngày mới. */
+function useToday(): Date {
+  const [today, setToday] = useState(startOfToday);
+  useEffect(() => {
+    const check = () => {
+      setToday((old) => {
+        const now = startOfToday();
+        return now.getTime() === old.getTime() ? old : now;
+      });
+    };
+    const timer = setInterval(check, 60_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, []);
+  return today;
+}
+
+function skyLine(any: boolean, read: boolean): string {
+  if (!any) return "Cần thêm vài đoạn chat dài hơn để có thư";
+  return read ? "Mai có lá mới" : "Có một lá thư từ ngày xưa";
+}
+
 interface BookViewProps {
   book: Book;
   demo: boolean;
-  /** Mở recap ngay, dành cho lúc vừa nhập xong. */
-  autoPlay: boolean;
   onImport: () => void;
   onErase: () => Promise<void>;
 }
 
-export default function BookView({ book, demo, autoPlay, onImport, onErase }: BookViewProps) {
+export default function BookView({ book, demo, onImport, onErase }: BookViewProps) {
   const section = useSection();
-  const [today] = useState(startOfToday);
+  const realToday = useToday();
+  /** Bản xem thử cho mở luôn lá của những ngày sau. */
+  const [skipped, setSkipped] = useState(0);
+  const today = useMemo(() => addDays(realToday, skipped), [realToday, skipped]);
   const [offset, setOffset] = useState(0);
   const [day, setDay] = useState<OpenDay | null>(null);
   const [menu, setMenu] = useState(false);
   const [jar, setJar] = usePersisted<JarNote[]>(`${book.id}-hu`, []);
   const index = useMemo(() => indexBook(book.messages), [book]);
   const years = useMemo(() => recapYears(index), [index]);
-  const [playing, setPlaying] = useState<string | null>(autoPlay ? (years[0] ?? null) : null);
+  const [playing, setPlaying] = useState<string | null>(null);
 
   const date = useMemo(() => addDays(today, offset), [today, offset]);
   const past = useMemo(() => pastDays(index, date), [index, date]);
+
+  const moments = useMemo(() => findMoments(index), [index]);
+  const [saved, setSaved] = usePersisted<OpenedLetter[]>(`${book.id}-la-thu`, []);
+  const [tried, setTried] = useState<OpenedLetter[]>([]);
+  const opened = demo ? tried : saved;
+  const [reading, setReading] = useState<{ letter: Moment; first: boolean } | null>(null);
+  const todayKey = dayKey(today);
+  const record = opened.find((o) => o.on === todayKey);
+  const letter = useMemo(
+    () =>
+      (record && reopen(index, moments, record)) ??
+      letterFor(
+        moments,
+        today,
+        opened.filter((o) => o !== record),
+      ),
+    [index, moments, today, opened, record],
+  );
+  const openLetter = () => {
+    if (!letter) return;
+    setReading({ letter, first: !record });
+    if (record?.id === letter.id) return;
+    const mine = { on: todayKey, id: letter.id, size: letter.messages.length };
+    (demo ? setTried : setSaved)([mine, ...opened.filter((o) => o.on !== todayKey)]);
+  };
 
   useEffect(() => {
     document.documentElement.dataset.section = section;
@@ -86,30 +141,51 @@ export default function BookView({ book, demo, autoPlay, onImport, onErase }: Bo
   );
 
   const context = useMemo(
-    () => ({ bookId: book.id, names: book.names, index, today, jar, setJar, toggleJar, openDay }),
-    [book, index, today, jar, setJar, toggleJar, openDay],
+    () => ({
+      bookId: book.id,
+      names: book.names,
+      demo,
+      index,
+      today,
+      jar,
+      setJar,
+      toggleJar,
+      openDay,
+    }),
+    [book, demo, index, today, jar, setJar, toggleJar, openDay],
   );
 
   return (
     <BookContext.Provider value={context}>
       {section === "hom-nay" && (
-        <Sky past={past}>
+        <Sky
+          opened={opened}
+          letter={
+            letter ? (
+              <button className={record ? "daily read" : "daily waiting"} onClick={openLetter}>
+                <Envelope look={record ? "open" : "sealed"} />
+                <b>{record ? "Đọc lại" : "Mở thư hôm nay"}</b>
+              </button>
+            ) : undefined
+          }
+        >
           <h1>
             {book.names[0]} × {book.names[1]}
           </h1>
-          <p>Mỗi ngôi sao là một ngày</p>
-          {years[0] && (
+          <p>{skyLine(letter !== undefined, record !== undefined)}</p>
+          {demo && record && (
             <button
-              className="play"
+              className="tomorrow"
               onClick={() => {
-                setPlaying(years[0] ?? null);
+                setSkipped(skipped + 1);
               }}
             >
-              ▶ Recap {years[0]}
+              Thử lá ngày mai
             </button>
           )}
         </Sky>
       )}
+      {demo && <p className="sample pinned">Tin nhắn mẫu</p>}
       {demo ? (
         <button className="corner use-own" onClick={onImport}>
           Dùng tin của bạn
@@ -137,6 +213,16 @@ export default function BookView({ book, demo, autoPlay, onImport, onErase }: Bo
             }}
           />
         )}
+        {section === "album" && (
+          <AlbumSection
+            opened={opened}
+            moments={moments}
+            onRead={(l) => {
+              setReading({ letter: l, first: false });
+            }}
+          />
+        )}
+        {section === "them" && <MoreSection />}
         {section === "tong-ket" && <RecapSection years={years} onPlay={setPlaying} />}
         {section === "doan" && <GuessSection />}
         {section === "hu" && <JarSection />}
@@ -152,7 +238,7 @@ export default function BookView({ book, demo, autoPlay, onImport, onErase }: Bo
               key={id}
               href={`#${id}`}
               aria-current={
-                id === section || (id === "hom-nay" && EXTRA.includes(section)) ? "page" : undefined
+                id === section || (id === "them" && EXTRA.includes(section)) ? "page" : undefined
               }
             >
               <Icon name={icon} />
@@ -161,6 +247,14 @@ export default function BookView({ book, demo, autoPlay, onImport, onErase }: Bo
           ))}
         </div>
       </nav>
+      {reading && (
+        <LetterDialog
+          {...reading}
+          onClose={() => {
+            setReading(null);
+          }}
+        />
+      )}
       {day && (
         <DayDialog
           day={day}
