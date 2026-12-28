@@ -4,6 +4,10 @@ import { ImportError } from "./errors";
 export interface Entry {
   name: string;
   size: number;
+  /** Đến từ bản xuất của Facebook, không phải Instagram. */
+  facebook?: boolean;
+  /** Người dùng chọn thẳng file này, không nằm trong zip. */
+  loose?: boolean;
   text: () => Promise<string>;
 }
 

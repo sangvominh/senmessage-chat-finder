@@ -1,5 +1,10 @@
+interface TownProps {
+  mail: readonly [number, number];
+  messenger?: boolean;
+}
+
 /** Thị trấn lúc hoàng hôn. Lá thư bay từ điện thoại về nhà theo từng bước nhập. */
-export default function Town({ mail: [x, y] }: { mail: readonly [number, number] }) {
+export default function Town({ mail: [x, y], messenger }: TownProps) {
   return (
     <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
       <g fill="#ffe28a">
@@ -44,18 +49,30 @@ export default function Town({ mail: [x, y] }: { mail: readonly [number, number]
       <g>
         <rect x="36" y="194" width="52" height="92" rx="10" fill="#2b0f1d" />
         <rect x="41" y="203" width="42" height="72" rx="4" fill="#ff9dae" />
-        <rect
-          x="51"
-          y="225"
-          width="22"
-          height="22"
-          rx="7"
-          fill="none"
-          stroke="#2b0f1d"
-          strokeWidth="3"
-        />
-        <circle cx="62" cy="236" r="5" fill="none" stroke="#2b0f1d" strokeWidth="3" />
-        <circle cx="68.500" cy="229.500" r="1.600" fill="#2b0f1d" />
+        {messenger ? (
+          <path
+            d="M62 224c-7 0-12 5-12 11 0 4 2 7 5 9v5l5-3h2c7 0 12-5 12-11s-5-11-12-11z"
+            fill="none"
+            stroke="#2b0f1d"
+            strokeWidth="3"
+            strokeLinejoin="round"
+          />
+        ) : (
+          <>
+            <rect
+              x="51"
+              y="225"
+              width="22"
+              height="22"
+              rx="7"
+              fill="none"
+              stroke="#2b0f1d"
+              strokeWidth="3"
+            />
+            <circle cx="62" cy="236" r="5" fill="none" stroke="#2b0f1d" strokeWidth="3" />
+            <circle cx="68.500" cy="229.500" r="1.600" fill="#2b0f1d" />
+          </>
+        )}
       </g>
       <g>
         <path fill="#2b0f1d" d="M300 284v-44l38-32 38 32v44z" />

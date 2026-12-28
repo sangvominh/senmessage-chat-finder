@@ -1,4 +1,13 @@
-export type ImportProblem = "none" | "zip" | "type" | "old" | "group" | "dates" | "storage";
+export type ImportProblem =
+  | "none"
+  | "zip"
+  | "type"
+  | "old"
+  | "group"
+  | "dates"
+  | "html"
+  | "broken"
+  | "storage";
 
 export class ImportError extends Error {
   constructor(readonly problem: ImportProblem) {

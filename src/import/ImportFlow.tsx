@@ -7,14 +7,22 @@ import InstallButton from "../ui/InstallButton";
 import Icon from "../ui/Icon";
 import { isIos } from "../ui/install";
 import { ImportError, type ImportProblem } from "./errors";
-import { EXPORT_PAGE, EXPORT_PAGE_PREFILLED, reminderLink } from "./links";
+import {
+  EXPORT_PAGE,
+  EXPORT_PAGE_PREFILLED,
+  FACEBOOK_EXPORT_PAGE,
+  MESSENGER_PAGE,
+  reminderLink,
+} from "./links";
 import { findChats, readChat, type Chat } from "./read-export";
 import Town from "./Town";
 
-type Step = "start" | "ask" | "wait" | "file" | "read" | "bad" | "chat" | "names";
+type Source = "instagram" | "messenger";
+type Step = "start" | "app" | "ask" | "wait" | "file" | "read" | "bad" | "chat" | "names";
 
 const MAIL: Record<Step, readonly [number, number]> = {
   start: [62, 176],
+  app: [74, 160],
   ask: [88, 146],
   wait: [180, 96],
   file: [262, 132],
@@ -25,7 +33,8 @@ const MAIL: Record<Step, readonly [number, number]> = {
 };
 
 const BACK: Partial<Record<Step, Step>> = {
-  ask: "start",
+  app: "start",
+  ask: "app",
   wait: "ask",
   file: "wait",
   read: "file",
@@ -35,11 +44,13 @@ const BACK: Partial<Record<Step, Step>> = {
 };
 
 const PROBLEMS: Record<ImportProblem, [string, string]> = {
-  none: ["Không thấy tin nhắn trong file", "Có thể lúc xuất chưa chọn mục Tin nhắn."],
+  none: ["Không thấy tin nhắn trong file", "Có thể lúc tải chưa chọn mục Tin nhắn."],
   zip: ["File chưa tải xong", "Hãy tải lại rồi chọn lần nữa."],
-  type: ["Đây không phải file Instagram", "Tên file thường bắt đầu bằng “instagram”."],
+  type: ["Đây không phải file tin nhắn", "Hãy chọn file zip tải từ Instagram hoặc Messenger."],
   old: ["Điện thoại cần cập nhật", "Trình duyệt này chưa mở được file zip."],
   group: ["Chỉ thấy nhóm chat", "SenMessage cần một cuộc trò chuyện hai người."],
+  html: ["Facebook đã gửi dạng HTML", "Hãy xin lại file và chọn dạng JSON."],
+  broken: ["File bị hỏng", "Hãy tải lại rồi chọn lần nữa."],
   dates: ["Không đọc được ngày giờ", "Hãy xin lại file và chọn dạng JSON."],
   storage: ["Máy chưa lưu được", "Hãy tắt chế độ ẩn danh hoặc dọn bớt bộ nhớ."],
 };
@@ -48,8 +59,10 @@ const PROBLEMS: Record<ImportProblem, [string, string]> = {
 interface Progress {
   step: Step;
   askedAt: number;
+  /** Bản cũ chưa có mục này, khi đó chỉ có Instagram. */
+  source?: Source;
 }
-const RESUMABLE: Step[] = ["start", "ask", "wait", "file"];
+const RESUMABLE: Step[] = ["start", "app", "ask", "wait", "file"];
 
 function loadProgress(): Progress {
   const saved = readSetting<Progress>("import", { step: "start", askedAt: 0 });
@@ -86,7 +99,7 @@ interface ImportFlowProps {
 }
 
 export default function ImportFlow({ current, onDone, onDemo, onCancel }: ImportFlowProps) {
-  const [{ step, askedAt }, setProgress] = useState(loadProgress);
+  const [{ step, askedAt, source = "instagram" }, setProgress] = useState(loadProgress);
   const [opened, setOpened] = useState(false);
   const [problem, setProblem] = useState<ImportProblem>("zip");
   const [read, setRead] = useState({ ratio: 0, messages: 0 });
@@ -99,12 +112,13 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
   const panel = useRef<HTMLElement>(null);
   const reading = useRef<AbortController | null>(null);
 
-  const go = (next: Step, at = askedAt) => {
+  const go = (next: Step, at = askedAt, from = source) => {
     if (next !== "read") reading.current?.abort();
-    setProgress({ step: next, askedAt: at });
+    setProgress({ step: next, askedAt: at, source: from });
     writeSetting("import", {
       step: next === "read" || next === "bad" ? "file" : RESUMABLE.includes(next) ? next : "start",
       askedAt: at,
+      source: from,
     });
     panel.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -183,7 +197,9 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
   };
 
   const pickFile = () => picker.current?.click();
-  const back = BACK[step];
+  const messenger = source === "messenger";
+  // Messenger tải được ngay nên không có bước chờ.
+  const back = messenger && step === "file" ? "ask" : BACK[step];
 
   const screens: Record<Step, () => ReactNode> = {
     start: () => (
@@ -195,7 +211,7 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
         <button
           className="main"
           onClick={() => {
-            go("ask");
+            go("app");
           }}
         >
           Bắt đầu
@@ -213,8 +229,32 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
         <OnDevice />
       </>
     ),
+    app: () => (
+      <>
+        <h1>Hai bạn nhắn tin ở đâu?</h1>
+        {(["instagram", "messenger"] as const).map((from) => (
+          <button
+            key={from}
+            className="main"
+            onClick={() => {
+              setOpened(false);
+              go("ask", askedAt, from);
+            }}
+          >
+            {from === "messenger" ? "Messenger" : "Instagram"}
+          </button>
+        ))}
+        <OnDevice />
+      </>
+    ),
     ask: () =>
-      opened ? (
+      messenger ? (
+        <MessengerSteps
+          onReady={() => {
+            go("file");
+          }}
+        />
+      ) : opened ? (
         <>
           <h1>Đã bấm “Bắt đầu xuất” chưa?</h1>
           <button
@@ -293,6 +333,7 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
         <h1>Chọn file vừa tải</h1>
         <p className="soft">
           {isIos ? "Trong Tệp, mục Tải về" : "Trong mục Tải xuống"}. Không cần giải nén.
+          {messenger && " Có hai file thì chọn cả hai."}
         </p>
         <button className="main" onClick={pickFile}>
           <Icon name="file" />
@@ -325,19 +366,19 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
         <button className="main" onClick={pickFile}>
           Chọn file khác
         </button>
-        {problem === "zip" ? (
+        {(problem === "zip" || problem === "broken") && !messenger ? (
           <a className="btn" href={EXPORT_PAGE} target="_blank" rel="noreferrer">
             Tải lại
           </a>
         ) : (
-          (problem === "none" || problem === "dates") && (
+          ["none", "dates", "html", "zip", "broken"].includes(problem) && (
             <button
               onClick={() => {
                 setOpened(false);
                 go("ask");
               }}
             >
-              Xin lại file
+              {messenger ? "Xem lại cách tải" : "Xin lại file"}
             </button>
           )
         )}
@@ -388,7 +429,7 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
   return (
     <div className="import">
       <header>
-        <Town mail={MAIL[step]} />
+        <Town mail={MAIL[step]} messenger={messenger && step !== "start" && step !== "app"} />
         {(back ?? onCancel) && (
           <button
             className="round"
@@ -435,6 +476,39 @@ function OnDevice() {
       <Icon name="lock" />
       Tin nhắn chỉ nằm trên máy này
     </p>
+  );
+}
+
+function MessengerSteps({ onReady }: { onReady: () => void }) {
+  return (
+    <>
+      <h1>Lấy file từ Messenger</h1>
+      <ol className="steps">
+        <li>Mở trang tải file, tốt nhất là trên máy tính</li>
+        <li>Tải file về và giữ trang mở tới khi xong</li>
+        <li>Chuyển file zip sang máy này</li>
+      </ol>
+      <a className="btn main" href={MESSENGER_PAGE} target="_blank" rel="noreferrer">
+        Mở trang tải file
+        <Icon name="out" />
+      </a>
+      <button onClick={onReady}>Đã có file</button>
+      <p className="soft">Trên máy tính, gõ facebook.com/secure_storage/dyi</p>
+      <details>
+        <summary>Thiếu tin nhắn cũ?</summary>
+        <ol className="steps">
+          <li>
+            Mở{" "}
+            <a href={FACEBOOK_EXPORT_PAGE} target="_blank" rel="noreferrer">
+              trang xuất của Facebook
+            </a>
+          </li>
+          <li>Xuất ra thiết bị, chỉ giữ Tin nhắn</li>
+          <li>Từ trước đến nay, dạng JSON</li>
+          <li>Khi có đủ hai file, chọn cả hai cùng lúc</li>
+        </ol>
+      </details>
+    </>
   );
 }
 

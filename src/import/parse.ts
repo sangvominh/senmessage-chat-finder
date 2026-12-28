@@ -1,5 +1,6 @@
 import type { Media, SourceFormat } from "../model";
 import { decodeMetaString } from "../utils/decode";
+import { parseEncrypted } from "./parse-messenger";
 
 /** Một tin nhắn vừa đọc từ file, chưa biết ai là chủ máy. */
 export interface ParsedMessage {
@@ -15,6 +16,8 @@ export interface ParsedFile {
   title: string;
   people: string[];
   format: SourceFormat;
+  /** File tin nhắn mã hoá đầu cuối của Messenger. */
+  encrypted?: boolean;
   /** Cũ trước, mới sau. */
   messages: ParsedMessage[];
 }
@@ -32,6 +35,8 @@ interface MetaMessage {
   files?: unknown[];
   share?: unknown;
   call_duration?: number;
+  missed?: boolean;
+  type?: string;
 }
 
 interface MetaFile {
@@ -70,7 +75,27 @@ function describe(text: string, media?: Media, call?: number): Partial<ParsedMes
   return text ? { s: text } : null;
 }
 
-export function parseJson(text: string): ParsedFile | null {
+/**
+ * Tin nhắn trong bản xuất thông thường của Facebook. Khác Instagram ở chỗ có loại "Call" kèm
+ * cờ `missed`, và "Unsubscribe" là dòng báo rời nhóm. Nguồn: kenn-io/msgvault, json_parser.go.
+ */
+function describeFacebook(m: MetaMessage): Partial<ParsedMessage> | null {
+  const type = m.type?.toLowerCase();
+  if (type === "unsubscribe") return null;
+  if (type === "call" || m.call_duration !== undefined) {
+    if (m.missed ?? m.call_duration === 0) return { call: 0 };
+    // Có nghe máy nhưng file không ghi bao lâu: bỏ qua, vì 0 giây nghĩa là gọi nhỡ.
+    return m.call_duration ? { call: m.call_duration } : null;
+  }
+  const text = decodeMetaString(m.content ?? "").trim();
+  const media = mediaOf(m);
+  if (REACTION.test(text)) return null;
+  if (ATTACHMENT.test(text)) return { media: media ?? "share" };
+  if (text) return { s: text };
+  return media ? { media } : null;
+}
+
+export function parseJson(text: string, facebook = false): ParsedFile | null {
   let data: MetaFile | null;
   try {
     data = JSON.parse(text) as MetaFile | null;
@@ -78,12 +103,16 @@ export function parseJson(text: string): ParsedFile | null {
     return null;
   }
   if (!Array.isArray(data?.messages)) return null;
+  const encrypted = parseEncrypted(data);
+  if (encrypted) return encrypted;
 
   const messages: ParsedMessage[] = [];
   for (const m of data.messages) {
     const t = Number(m.timestamp_ms) || 0;
     if (!t || m.is_unsent) continue;
-    const body = describe(decodeMetaString(m.content ?? "").trim(), mediaOf(m), m.call_duration);
+    const body = facebook
+      ? describeFacebook(m)
+      : describe(decodeMetaString(m.content ?? "").trim(), mediaOf(m), m.call_duration);
     if (body) messages.push({ t, sender: decodeMetaString(m.sender_name ?? ""), ...body });
   }
   messages.reverse();
