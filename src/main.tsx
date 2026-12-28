@@ -12,6 +12,7 @@ import "./styles/base.css";
 import "./styles/import.css";
 import "./styles/book.css";
 import "./styles/story.css";
+import "./styles/letter.css";
 import App from "./App";
 import ErrorBoundary from "./ui/ErrorBoundary";
 import "./ui/install";
