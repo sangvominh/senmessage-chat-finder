@@ -24,8 +24,9 @@
 - [x] Gửi kỷ niệm, ẩn đoạn không muốn thấy
 - [x] Lời nhắc mỗi ngày (chưa thử trên lịch của điện thoại thật)
 - [x] Nhập từ Messenger (chưa thử với file thật)
-- [ ] Kiểm tra tự động trên cỡ điện thoại, tốc độ với cuộc trò chuyện dài
+- [x] Kiểm tra tự động trên cỡ điện thoại, tốc độ với cuộc trò chuyện dài
 - [x] Sao lưu
+- [x] Soát giao diện lần một: màn hình nhỏ, chỗ trống có lời dẫn
 - [ ] Thử tổng thể
 
 ## Chưa kiểm chứng được

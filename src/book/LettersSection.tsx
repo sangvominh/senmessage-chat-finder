@@ -18,6 +18,9 @@ export default function LettersSection() {
   return (
     <section>
       <h2>Thư gửi tương lai</h2>
+      {!letters.length && (
+        <p className="meta">Viết cho hai bạn của sau này. Chưa đến ngày thì không mở được.</p>
+      )}
       <div className="envelopes">
         {letters.map((letter, i) => {
           const left = daysBetween(today, fromKey(letter.opensOn));

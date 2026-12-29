@@ -84,6 +84,7 @@
   filter: drop-shadow(0 0 26px #ffe28a99);
 }
 .daily b {
+  white-space: nowrap;
   justify-self: center;
   padding: 11px 24px;
   border-radius: 26px;
@@ -95,7 +96,6 @@
   width: min(38vw, 180px, 24svh);
 }
 .daily.read b {
-  white-space: nowrap;
   background: #2b0f1dcc;
   color: #fff1ec;
 }

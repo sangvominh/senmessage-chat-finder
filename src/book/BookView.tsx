@@ -14,7 +14,14 @@ import JarSection from "./JarSection";
 import LetterDialog from "./LetterDialog";
 import LettersSection from "./LettersSection";
 import MenuDialog from "./MenuDialog";
-import { findMoments, letterFor, reopen, type Moment, type OpenedLetter } from "./moments";
+import {
+  findMoments,
+  howLongAgo,
+  letterFor,
+  reopen,
+  type Moment,
+  type OpenedLetter,
+} from "./moments";
 import MoreSection from "./MoreSection";
 import PromisesSection from "./PromisesSection";
 import RecapSection from "./RecapSection";
@@ -65,9 +72,12 @@ function useToday(): Date {
   return today;
 }
 
-function skyLine(any: boolean, read: boolean): string {
-  if (!any) return "Cần thêm vài đoạn chat dài hơn để có thư";
-  return read ? "Mai có lá mới" : "Có một lá thư từ ngày xưa";
+/** Hé lộ một chút để người ta tò mò, nhưng chưa nói hôm đó có chuyện gì. */
+function skyLine(letter: Moment | undefined, read: boolean, today: Date): string {
+  if (!letter) return "Cần thêm vài đoạn chat dài hơn để có thư";
+  if (read) return "Mai có lá mới";
+  const ago = howLongAgo(letter.k, today);
+  return ago.startsWith("Đúng") ? ago : `Có một lá thư từ ${ago}`;
 }
 
 interface BookViewProps {
@@ -182,7 +192,7 @@ export default function BookView({ book, demo, onImport, onErase }: BookViewProp
           <h1>
             {book.names[0]} × {book.names[1]}
           </h1>
-          <p>{skyLine(letter !== undefined, record !== undefined)}</p>
+          <p>{skyLine(letter, record !== undefined, today)}</p>
           {!demo && record && !reminded && (
             <a
               className="btn tomorrow"

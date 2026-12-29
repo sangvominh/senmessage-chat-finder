@@ -92,6 +92,17 @@
 .corner.round {
   background: #2b0f1daa;
 }
+[data-section="loi-hua"] .pinned,
+[data-section="loi-hua"] .use-own {
+  background: var(--dark);
+  color: #fff1ec;
+}
+@media (max-width: 350px) {
+  .corner.use-own {
+    padding-inline: 13px;
+    font-size: 14px;
+  }
+}
 .use-own {
   background: #fff1ec;
   color: var(--dark);
