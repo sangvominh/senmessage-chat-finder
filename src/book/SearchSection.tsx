@@ -32,6 +32,7 @@ export default function SearchSection() {
             <q>{m.s}</q>
           </Hit>
         ))}
+        {settled.trim() === "" && <p className="meta">Gõ không dấu cũng tìm được</p>}
         {settled.trim() !== "" && !found.length && <p className="meta">Không tìm thấy.</p>}
         {found.length > limit && (
           <button
