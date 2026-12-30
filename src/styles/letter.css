@@ -146,9 +146,6 @@
   margin-block: 26px;
   font-size: 18px;
 }
-.letter .bubble:disabled {
-  color: var(--dark);
-}
 .letter .arrive {
   animation: arrive 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both;
   transform-origin: 0 100%;
