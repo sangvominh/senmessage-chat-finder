@@ -32,6 +32,7 @@ export default function LetterDialog({ letter, first, onHide, onClose }: LetterD
   const [shown, setShown] = useState(animated ? 0 : messages.length);
   const [sharing, setSharing] = useState<"no" | "busy" | "failed">("no");
   const [sure, setSure] = useState(false);
+  const hurriedAt = useRef(-Infinity);
   const end = useRef<HTMLDivElement>(null);
   const next = messages[shown];
   const title = letter.milestone ?? howLongAgo(letter.k, today);
@@ -65,6 +66,7 @@ export default function LetterDialog({ letter, first, onHide, onClose }: LetterD
   }, [animated, opening, shown]);
 
   const hurry = () => {
+    if (!done) hurriedAt.current = performance.now();
     if (opening) setOpening(false);
     else if (next) setShown(shown + 1);
   };
@@ -92,9 +94,9 @@ export default function LetterDialog({ letter, first, onHide, onClose }: LetterD
                     key={m.id}
                     className={`bubble p${m.f}${animated ? " arrive" : ""}`}
                     aria-pressed={kept}
-                    disabled={!done}
                     onClick={() => {
-                      toggleJar(m);
+                      // Đang chạm nhanh để đọc thì không tính là bỏ vào hũ.
+                      if (done && performance.now() - hurriedAt.current > 600) toggleJar(m);
                     }}
                   >
                     {describeMessage(m)}

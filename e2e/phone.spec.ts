@@ -86,6 +86,23 @@ test("ẩn một lá thư rồi tải lại: lá đó không quay lại", async 
   expect(await first.innerText()).not.toBe(line);
 });
 
+test("chạm thẳng vào tin để đọc nhanh, đọc xong chạm mới là bỏ vào hũ", async ({ page }) => {
+  await importSmallChat(page);
+  await page.getByRole("button", { name: TEXT.todayLetter }).click();
+  const letter = page.getByRole("dialog", { name: TEXT.letter });
+  const first = letter.locator("button.bubble").first();
+  const hide = letter.getByRole("button", { name: TEXT.hide });
+  await expect(first).toBeVisible();
+  await expect(async () => {
+    if (await hide.isHidden()) await first.click({ timeout: 500 });
+    await expect(hide).toBeVisible({ timeout: 50 });
+  }).toPass();
+  await expect(letter.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await page.waitForTimeout(700);
+  await first.click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+});
+
 test("lưu bản dự phòng rồi mở trên máy khác: album giống hệt", async ({ page, browser }) => {
   // Không có bảng chia sẻ thì app tải file về, bài thử mới lấy được file.
   await page.addInitScript(() => {
