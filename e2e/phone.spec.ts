@@ -164,6 +164,23 @@ test("đổi chỗ hai người, nhập lại file cũ thì không nhân đôi t
   await expect(waiting).toHaveText(count);
 });
 
+test("đọc xong thì hé lộ lá ngày mai, và hôm sau đúng là có lá mới", async ({ page }) => {
+  // 23:55 đêm nay, để chỉ cần chờ vài phút là sang ngày mới.
+  const late = new Date();
+  late.setUTCHours(16, 55, 0, 0);
+  await page.clock.install({ time: late });
+  await importSmallChat(page);
+  const teaser = page.locator(".sky-text p");
+  await page.getByRole("button", { name: TEXT.todayLetter }).click();
+  await page.getByRole("button", { name: TEXT.closeLetter }).click();
+  await expect(teaser).toContainText("Ngày mai");
+  const promised = (await teaser.innerText()).replace("Ngày mai", "");
+  await page.clock.fastForward("10:00");
+  await expect(page.getByRole("button", { name: TEXT.todayLetter })).toBeVisible();
+  await expect(teaser).toContainText("Hôm nay");
+  expect((await teaser.innerText()).replace("Hôm nay", "")).toBe(promised);
+});
+
 test("mất mạng: app và tin nhắn vẫn mở được", async ({ page }) => {
   // Tắt hẳn máy chủ, vì chế độ ngoại tuyến giả lập của WebKit không chạy được với sw.js.
   const server = await preview({ preview: { port: 0 }, logLevel: "silent" });
