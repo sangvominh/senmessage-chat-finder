@@ -73,11 +73,11 @@ function useToday(): Date {
 }
 
 /** Hé lộ một chút để người ta tò mò, nhưng chưa nói hôm đó có chuyện gì. */
-function skyLine(letter: Moment | undefined, read: boolean, today: Date): string {
+function skyLine(letter: Moment | undefined, date: Date, when: "Hôm nay" | "Ngày mai"): string {
   if (!letter) return "Cần thêm vài đoạn chat dài hơn để có thư";
-  if (read) return "Mai có lá mới";
-  const ago = howLongAgo(letter.k, today);
-  return ago.startsWith("Đúng") ? ago : `Có một lá thư từ ${ago}`;
+  const ago = howLongAgo(letter.k, date);
+  if (ago.startsWith("Đúng")) return when === "Hôm nay" ? ago : `Ngày mai: ${ago.toLowerCase()}`;
+  return `${when} có lá thư từ ${ago}`;
 }
 
 interface BookViewProps {
@@ -129,6 +129,11 @@ export default function BookView({ book, demo, onImport, onErase }: BookViewProp
         opened.filter((o) => o !== record),
       ),
     [index, moments, today, opened, record],
+  );
+  const tomorrow = useMemo(() => addDays(today, 1), [today]);
+  const nextLetter = useMemo(
+    () => (record ? letterFor(moments, tomorrow, opened) : undefined),
+    [moments, tomorrow, opened, record],
   );
   const openLetter = () => {
     if (!letter) return;
@@ -192,7 +197,9 @@ export default function BookView({ book, demo, onImport, onErase }: BookViewProp
           <h1>
             {book.names[0]} × {book.names[1]}
           </h1>
-          <p>{skyLine(letter, record !== undefined, today)}</p>
+          <p>
+            {record ? skyLine(nextLetter, tomorrow, "Ngày mai") : skyLine(letter, today, "Hôm nay")}
+          </p>
           {!demo && record && !reminded && (
             <a
               className="btn tomorrow"

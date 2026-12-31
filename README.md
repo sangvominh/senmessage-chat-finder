@@ -23,16 +23,16 @@ _Messenger:_ mở [trang tải tin nhắn mã hoá](https://www.facebook.com/sec
 
 **3. Chọn file**
 
-Mở lại SenMessage, bấm **Mình có file rồi → Chọn file**. Không cần giải nén. Chọn một người, đặt tên gọi, rồi mở lá thư đầu tiên.
+Mở lại SenMessage, bấm **Mình có file rồi → Chọn file**. Không cần giải nén. Chọn một người, đặt tên gọi, rồi mở lá thư đầu tiên. Nếu app nhầm bạn với người ấy thì bấm **Ngược rồi, đổi chỗ hai người**.
 
 ## Có gì trong app
 
-| Mục         | Để làm gì                                                     |
-| ----------- | ------------------------------------------------------------- |
-| **Hôm nay** | Lá thư của ngày hôm nay. Kéo xuống để xem ngày này năm xưa    |
-| **Album**   | Những lá thư đã mở                                            |
-| **Recap**   | Xem lại từng năm, chia sẻ thành ảnh story                     |
-| **Thêm**    | Các mốc, trò đoán, hũ, lời hứa, thư gửi tương lai và tìm kiếm |
+| Mục         | Để làm gì                                                                        |
+| ----------- | -------------------------------------------------------------------------------- |
+| **Hôm nay** | Lá thư của ngày hôm nay, và hé lộ lá ngày mai. Kéo xuống để xem ngày này năm xưa |
+| **Album**   | Những lá thư đã mở                                                               |
+| **Recap**   | Xem lại từng năm, chia sẻ thành ảnh story                                        |
+| **Thêm**    | Các mốc, trò đoán, hũ, lời hứa, thư gửi tương lai và tìm kiếm                    |
 
 **App chọn thư thế nào?** Ưu tiên chuyện đáng nhớ của đúng ngày này năm xưa, rồi đến những đoạn ngọt ngào hoặc có cuộc gọi. Mỗi lá chỉ gửi một lần. Đoạn có nhắc chia tay, tang lễ hay mật khẩu thì không được chọn.
 
