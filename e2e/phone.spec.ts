@@ -136,6 +136,34 @@ test("lưu bản dự phòng rồi mở trên máy khác: album giống hệt", 
   }
 });
 
+test("đổi chỗ hai người, nhập lại file cũ thì không nhân đôi tin", async ({ page }) => {
+  const file = await smallExport();
+  const choose = () => page.getByRole("button", { name: TEXT.confirmChat }).click();
+  await page.goto("./");
+  await chooseFile(page, file);
+  await choose();
+  const mine = page.getByLabel("Bạn", { exact: true });
+  const before = await mine.inputValue();
+  await page.getByRole("button", { name: TEXT.swap }).click();
+  await expect(mine).not.toHaveValue(before);
+  const swapped = await mine.inputValue();
+  await page.getByRole("button", { name: TEXT.open }).click();
+  await page.goto("./#album");
+  const waiting = page.getByText(/lá đang chờ/);
+  const count = await waiting.innerText();
+
+  await page.goto("./#hom-nay");
+  await page.getByRole("button", { name: TEXT.menu }).click();
+  await page.getByRole("button", { name: "Nhập tin nhắn mới" }).click();
+  await chooseFile(page, file);
+  await choose();
+  await expect(mine).toHaveValue(swapped);
+  await expect(page.getByRole("button", { name: TEXT.swap })).toBeHidden();
+  await page.getByRole("button", { name: TEXT.open }).click();
+  await page.goto("./#album");
+  await expect(waiting).toHaveText(count);
+});
+
 test("mất mạng: app và tin nhắn vẫn mở được", async ({ page }) => {
   // Tắt hẳn máy chủ, vì chế độ ngoại tuyến giả lập của WebKit không chạy được với sw.js.
   const server = await preview({ preview: { port: 0 }, logLevel: "silent" });

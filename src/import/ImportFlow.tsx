@@ -15,7 +15,7 @@ import {
   MESSENGER_PAGE,
   reminderLink,
 } from "./links";
-import { findChats, readChat, type Chat } from "./read-export";
+import { findChats, readChat, swapPeople, type Chat } from "./read-export";
 import Town from "./Town";
 
 type Source = "instagram" | "messenger";
@@ -185,7 +185,10 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
     }
   };
 
-  const choose = (chat: Chat) => {
+  const choose = (found: Chat) => {
+    // Lần trước đã chọn ai là chủ máy thì giữ nguyên, để tin cũ và mới khớp nhau.
+    const known = current?.id === found.id && current.owner === found.names[0];
+    const chat = known ? swapPeople(found) : found;
     setChosen(chat);
     setNames(
       current?.id === chat.id
@@ -446,6 +449,19 @@ export default function ImportFlow({ current, onDone, onDemo, onCancel }: Import
               </label>
             ))}
           </div>
+          {current?.id !== chosen.id && (
+            <button
+              type="button"
+              className="bare"
+              disabled={saving}
+              onClick={() => {
+                setChosen(swapPeople(chosen));
+                setNames([names[1], names[0]]);
+              }}
+            >
+              Ngược rồi, đổi chỗ hai người
+            </button>
+          )}
           <div className="numbers">
             <div>
               <b>{formatNumber(chosen.count)}</b>tin nhắn

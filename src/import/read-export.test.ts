@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { ImportError } from "./errors";
 import { makeZip, messageJson, type FakeMessage } from "./fixtures";
-import { findChats, mergeMessages, readChat } from "./read-export";
+import { findChats, mergeMessages, readChat, swapPeople } from "./read-export";
 
 const T = new Date(2025, 0, 5, 20).getTime();
 const inbox = (id: string, n = 1) =>
@@ -54,6 +54,19 @@ describe("findChats", () => {
     const times = book.messages.map((m) => m.t);
     expect(times).toEqual([...times].sort((a, b) => a - b));
     expect(book.messages[0]).toEqual({ t: T, f: 1, s: "Chào số 0" });
+  });
+
+  it("đổi chỗ hai người thì lời của ai vẫn là của người đó", async () => {
+    const zip = await makeZip({
+      [inbox("vy")]: messageJson("vy", ["Vy", "Ân"], talk("Vy", "Ân", 2)),
+    });
+    const [chat] = await findChats([zip], noProgress);
+    if (!chat) throw new Error("không thấy cuộc trò chuyện");
+    for (const c of [chat, swapPeople(chat)]) {
+      const book = await readChat(c, c.names);
+      expect(book.messages.map((m) => book.names[m.f])).toEqual(["Ân", "Vy"]);
+      expect(book.owner).toBe(c.names[1]);
+    }
   });
 
   it("nói rõ vì sao file không dùng được", async () => {

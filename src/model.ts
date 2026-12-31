@@ -27,6 +27,8 @@ export type SourceFormat = "json" | "html";
 export interface Book {
   id: string;
   names: [string, string];
+  /** Tên chủ máy ghi trong file, để lần nhập sau không lẫn hai người. Cuốn cũ chưa có. */
+  owner?: string;
   format: SourceFormat;
   messages: RawMessage[];
 }

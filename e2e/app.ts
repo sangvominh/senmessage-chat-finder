@@ -7,6 +7,7 @@ export const TEXT = {
   haveFile: /có file rồi/i,
   pickFile: "Chọn file tin nhắn",
   confirmChat: /Linh/,
+  swap: "Ngược rồi, đổi chỗ hai người",
   open: /nhận lá thư/i,
   todayLetter: /mở thư hôm nay/i,
   letter: "Lá thư hôm nay",
