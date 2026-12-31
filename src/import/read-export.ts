@@ -212,6 +212,12 @@ const knownSender = (file: ParsedFile, m: ParsedMessage, entry: Entry) =>
   new Set(file.people).size !== 2 ||
   file.people.includes(m.sender);
 
+/** File chỉ có một cuộc trò chuyện thì không biết chắc ai là chủ máy, nên cho đổi lại. */
+export const swapPeople = (chat: Chat): Chat => ({
+  ...chat,
+  names: [chat.names[1], chat.names[0]],
+});
+
 /** Lượt đọc thứ hai: lấy đủ tin nhắn của cuộc trò chuyện đã chọn. */
 export async function readChat(chat: Chat, names: [string, string]): Promise<Book> {
   const read: ParsedMessage[] = [];
@@ -229,6 +235,7 @@ export async function readChat(chat: Chat, names: [string, string]): Promise<Boo
   return {
     id: chat.id,
     names,
+    owner: chat.names[1],
     format: chat.format,
     messages: mergeMessages([], messages),
   };

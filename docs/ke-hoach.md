@@ -28,6 +28,7 @@
 - [x] Sao lưu
 - [x] Soát giao diện lần một: màn hình nhỏ, chỗ trống có lời dẫn
 - [x] Soát lần hai: chạm thẳng vào tin nhắn cũng đọc nhanh hơn được
+- [x] Đổi chỗ hai người khi app nhận nhầm ai là chủ máy
 - [ ] Thử tổng thể
 
 ## Chưa kiểm chứng được
